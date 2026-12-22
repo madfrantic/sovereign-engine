@@ -147,8 +147,8 @@ class TestDNSCheck:
 
     def test_public_email_provider_skipped(self):
         """Well-known providers (gmail, outlook, etc.) are marked NOT_FOUND."""
-        for domain in ["alice@gmail.com", "bob@outlook.com", "charlie@yahoo.com"]:
-            verdict, reason = check_dns_records(domain)
+        for domain in ["gmail.com", "outlook.com", "yahoo.com"]:
+            verdict, reason = check_dns_records(f"synthetic-fixture@{domain}")
             assert verdict == NOT_FOUND
             assert "public email provider" in reason
 

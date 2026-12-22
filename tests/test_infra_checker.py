@@ -290,7 +290,7 @@ RDAP_PAYLOAD = {
                                  ["fn", {}, "text", "MarkMonitor Inc."]]],
         "entities": [{
             "roles": ["abuse"],
-            "vcardArray": ["vcard", [["email", {}, "text", "Abuse@MarkMonitor.com"]]],
+            "vcardArray": ["vcard", [["email", {}, "text", "Abuse@Registrar.Example"]]],
         }],
     }, {
         "roles": ["registrant"],
@@ -303,7 +303,7 @@ def test_parse_rdap():
     parsed = ic.parse_rdap(RDAP_PAYLOAD)
     assert parsed["domain"] == "example.com"
     assert parsed["registrar"] == "MarkMonitor Inc."
-    assert parsed["abuse_emails"] == ["abuse@markmonitor.com"]
+    assert parsed["abuse_emails"] == ["abuse@registrar.example"]
     assert parsed["registrant_redacted"] is True
     assert parsed["created"].startswith("1995")
     assert parsed["expires"].startswith("2027")
@@ -342,7 +342,7 @@ def test_from_whois_matches_the_rdap_shape():
         domain_name=["EXAMPLE.COM", "example.com"],
         registrar="MarkMonitor Inc.",
         org="Example Inc.",
-        emails=["abuse@markmonitor.com", "noc@example.com"],
+        emails=["abuse@registrar.example", "noc@example.com"],
         creation_date=dt.datetime(1995, 8, 14),
         updated_date=None,
         expiration_date=dt.datetime(2027, 8, 13),
@@ -353,7 +353,7 @@ def test_from_whois_matches_the_rdap_shape():
     assert parsed["domain"] == "example.com"
     assert parsed["registrant"] == "Example Inc."
     assert parsed["registrant_redacted"] is False
-    assert parsed["abuse_emails"] == ["abuse@markmonitor.com"]
+    assert parsed["abuse_emails"] == ["abuse@registrar.example"]
     assert parsed["nameservers"] == ["ns1.example.com"]
     assert parsed["statuses"] == ["clientTransferProhibited"]
     assert parsed["source"] == "whois"
@@ -449,7 +449,7 @@ def test_check_host_gathers_all_three(monkeypatch):
 
     async def fake_registration(session, host, **k):
         return {"status": ic.OK, "registrar": "MarkMonitor Inc.",
-                "abuse_emails": ["abuse@markmonitor.com"], "registrant": ""}
+                "abuse_emails": ["abuse@registrar.example"], "registrant": ""}
 
     monkeypatch.setattr(ic, "lookup_registration", fake_registration)
 
@@ -459,7 +459,7 @@ def test_check_host_gathers_all_three(monkeypatch):
     assert result["live"] is True
     assert result["mail_routable"] is True
     assert result["operator"] == "Example Inc."
-    assert result["escalation_emails"] == ["abuse@markmonitor.com"]
+    assert result["escalation_emails"] == ["abuse@registrar.example"]
     assert result["fingerprint"]["nameservers"] == ["ns1.host.example"]
 
 

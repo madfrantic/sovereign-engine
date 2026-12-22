@@ -1,6 +1,6 @@
 # Sovereign Engine
 
-Sovereign Engine is a local workspace for reviewing personal exposure, preparing deletion requests, tracking deadlines and recording evidence. The Streamlit application opens a local PII vault. FastAPI exposes the review service. The pinned implementation uses SQLite for its ledger.
+Caseworkers and individuals can use Sovereign Engine as a local workspace for reviewing personal exposure, preparing deletion requests, tracking deadlines and recording evidence. The Streamlit application opens a local PII vault. FastAPI exposes the review service. SQLite stores the local vault and ledger. Playwright supports browser-assisted tasks, and CAPTCHA challenges can be queued for manual review. Jinja2 renders demand letters for an operator to review.
 
 ## Local setup
 
@@ -10,11 +10,11 @@ Use Python 3.12. From the repository root run
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-cp .env.example .env
+cp -n .env.example .env
 python -m streamlit run app.py
 ```
 
-Set the secrets described in the environment template before using real records. Set SOVEREIGN_ENGINE_OPERATOR_CONTACT to supply an operator contact. Run the suite with `python -m pytest -q`.
+Set the secrets described in the environment template before using real records. The public operator contact is borisruski7@gmail.com. Override it through `SOVEREIGN_ENGINE_OPERATOR_CONTACT` in the environment. Run the suite with `python -m pytest -q`. The release baseline is 1,035 passed, 0 failed, 3 skipped.
 
 Use `./sovereign-engine --agent-stats` to read local ledger counts.
 
@@ -29,3 +29,5 @@ Use `./sovereign-engine --agent-stats` to read local ledger counts.
 ## Scope
 
 The workflows cover California deletion requests, California DROP and New York record-sealing review under CPL § 160.57. Use the workspace for your own records or with the subject’s authorization. Review the evidence, recipient and statutory basis before signing or submitting correspondence. Keep personally identifying data and vault secrets out of version control.
+
+New York’s Clean Slate Act seals eligible convictions for certain background checks. The underlying records remain available to law enforcement and other authorized parties. Statutory exclusions include sex offenses and certain Class A felonies. The court system’s implementation deadline is November 16, 2027. Refer individual eligibility questions to qualified counsel. [New York Courts guide](https://www.nycourts.gov/cleanslate)

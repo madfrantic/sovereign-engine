@@ -43,7 +43,12 @@ ERROR_COLOR = "#FF3B30"            # stamp red
 BROKERS_CSV_PATH = "data/brokers.csv"
 TEMPLATE_PATH = "utils/statutory_letters/ccpa_deletion_demand.j2"
 import os
-OPERATOR_CONTACT = os.getenv("SOVEREIGN_ENGINE_OPERATOR_CONTACT", "").strip()
+from dotenv import dotenv_values
+
+OPERATOR_CONTACT = os.getenv(
+    "SOVEREIGN_ENGINE_OPERATOR_CONTACT",
+    dotenv_values(os.path.join(os.path.dirname(__file__), ".env")).get("SOVEREIGN_ENGINE_OPERATOR_CONTACT") or "",
+).strip()
 _ROOT = os.path.dirname(os.path.abspath(__file__))
 TRACKER_DB_PATH = os.path.join(_ROOT, "data", "sovereign_engine_tracker.db")
 

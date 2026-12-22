@@ -421,6 +421,7 @@ elif mode == "✉️ Data Broker Deletion":
 
 elif mode == "⚖️ NY Expungement":
     st.title("⚖️ New York record-sealing screening")
+    st.caption("Use this worksheet to prepare questions for counsel. Eligibility depends on the conviction and case history.")
     st.caption("Screens one conviction against all five New York sealing pathways, then drafts the CPL 160.59 motion. Guidance, not a legal determination.")
 
     with st.expander("How the five pathways differ", icon="📖"):

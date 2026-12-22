@@ -17,7 +17,7 @@ import site_registry
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="sovereign-engine", description="Scan public PII exposure signals.")
+    parser = argparse.ArgumentParser(prog="sovereign-engine", description="Review public exposure for an authorized subject or inspect local broker-agent activity.")
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--username", help="Username to scan across the site registry.")
     target.add_argument("--domain", help="Domain to inspect with DNS, RDAP, and TLS checks.")

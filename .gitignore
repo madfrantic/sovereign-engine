@@ -21,8 +21,11 @@ secrets.toml
 
 # Runtime and personal data
 *.db
-*.sqlite
-*.sqlite3
+*.db-*
+*.sqlite*
+exports/
+vaults/
+vault/
 *.log
 logs/
 reports/
