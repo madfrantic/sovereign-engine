@@ -10,15 +10,9 @@ can reach it, headed Chrome can't launch in a container at all, and a
 live scan would send the audience's handles out from one shared IP that
 gets rate-limited for the trouble.
 
-The switch is the SOVEREIGN_ENGINE_DEMO_MODE environment variable, read once
-per call so a test can flip it without reimporting anything. Streamlit
-Community Cloud has no environment-variable UI -- it offers a secrets
-editor and nothing else -- so the same key is also honoured from
-st.secrets. Without that fallback a Community Cloud deployment would find
-no env var, conclude it was a local install, and hand every visitor the
-same persistent tracker.db while running live scans from the shared
-platform IP. The failure is silent, which is why the fallback is here
-rather than in a deployment checklist.
+Streamlit Community Cloud always uses isolated demo storage. Other
+installations can opt in via SOVEREIGN_ENGINE_DEMO_MODE in the environment
+or Streamlit secrets. Browser settings never select the storage policy.
 
 Why per-session temp files rather than the ":memory:" the obvious
 implementation reaches for: every store module opens a fresh
@@ -183,16 +177,16 @@ def _secret(name: str) -> str | None:
     return None if value is None else str(value)
 
 
+# Community Cloud checks out this application under /mount/src.
+# Use the server's source location, never a visitor-controlled Host header.
+_COMMUNITY_CLOUD = Path(__file__).resolve().is_relative_to("/mount/src")
+
+
 def is_demo_mode() -> bool:
-    """True when this process is serving the hosted demo build.
+    """Require isolated demo storage on shared Streamlit deployments."""
+    if _COMMUNITY_CLOUD or "STREAMLIT_SHARING_MODE" in os.environ:
+        return True
 
-    Env var first so a container or a test can set it without a secrets
-    file; st.secrets second so Streamlit Community Cloud, which offers no
-    other way to configure a deployment, can turn the demo build on.
-
-    Intentionally not affected by the runtime override -- see the note
-    above set_runtime_override().
-    """
     raw = os.getenv(DEMO_ENV_VAR)
     if raw is None:
         raw = _secret(DEMO_ENV_VAR)

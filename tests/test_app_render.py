@@ -223,6 +223,23 @@ def test_vault_gate_lets_an_unlocked_session_through(monkeypatch, tmp_path):
     assert app.radio(key="nav_mode") is not None
 
 
+@pytest.mark.parametrize("signal", ["mount", "sharing"])
+def test_public_first_visit_uses_isolated_demo(monkeypatch, tmp_path, signal):
+    import runtime_mode
+
+    if signal == "mount":
+        monkeypatch.setattr(runtime_mode, "_COMMUNITY_CLOUD", True)
+    else:
+        monkeypatch.setenv("STREAMLIT_SHARING_MODE", "streamlit")
+    # Even an explicit local setting must not route public visitors to the vault.
+    visits = [_run(monkeypatch, tmp_path, demo=False, unlock=False) for _ in range(2)]
+    for visit in visits:
+        assert not visit.exception
+        assert not any("password" in field.label.lower() for field in visit.text_input)
+        assert any("Load presentation demo" in button.label for button in visit.button)
+    assert visits[0].session_state["session_db_path"] != visits[1].session_state["session_db_path"]
+
+
 def test_demo_mode_is_exempt_from_the_gate(monkeypatch, tmp_path):
     """The hosted demo build has no real PII to protect -- see vault_gate."""
     app = _run(monkeypatch, tmp_path, demo=True, unlock=False)
