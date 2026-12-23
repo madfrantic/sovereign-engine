@@ -12,8 +12,16 @@ Give each case a separate local SQLite vault. Test switching between two synthet
 
 ## P2 · Pilot and revenue
 
-Recruit three to five New York clinics or reentry organizations for a supervised pilot. Test annual per-seat or per-clinic licensing with onboarding and support. Track setup completion, case mix-ups, unresolved challenges and staff time per reviewed case using aggregate counts. Evaluate a flat individual desktop license after the clinic pilot. Consider PostgreSQL only if measured concurrent access needs justify a separately approved architecture review. Keep cloud PII storage outside pilot scope.
+Recruit three to five New York clinics or reentry organizations for a supervised pilot. The proposed paid pilot offers one supported annual seat per clinic for one workflow: verify a listing, draft the request, record approval, and reopen the follow-up. Onboard with synthetic cases. Before live use, demonstrate that switching clients isolates each client’s SQLite records, evidence and exports. Track staff minutes per reviewed request and missed follow-ups.
+
+After the clinic pilot, evaluate a flat individual desktop license. Consider a separate database architecture review only if measured concurrent access needs justify it. Keep case data on clinic-controlled devices.
 
 ## Counsel and operations review
 
-Before live cases, ask counsel to review unauthorized-practice-of-law boundaries, screening and referral language, and documentation for CCPA authorized-agent requests. Review each broker’s terms and rate limits, define when staff must stop, and test that a challenge returns control to the operator. Require human review before sending a demand. Have clinic staff verify local access, backup and disposal procedures with synthetic records.
+Under New York CPL § 160.57, eligible convictions are automatically sealed. The records still exist, statutory exclusions apply, and law enforcement and other authorized parties retain access in specified circumstances. November 16, 2027 is the court rollout deadline. Counsel makes individual eligibility judgments. [New York Courts](https://www.nycourts.gov/cleanslate)
+
+For a California deletion request submitted by an authorized agent, a business may require proof of signed permission and may ask the client to verify their identity or confirm the authorization directly. [California DOJ](https://oag.ca.gov/privacy/ccpa)
+
+Broker work ends with a human-reviewed draft. Live submission is disabled. Staff verify each site’s terms and stop at challenges. Counsel reviews the screening and referral language before live use. Clinic staff verify backup, recovery and disposal with synthetic cases.
+
+Pilot correspondence uses sender display name John Cuentas and borisruski7@gmail.com. John Cuentas confirmed that he monitors this inbox.

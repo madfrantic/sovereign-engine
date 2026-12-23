@@ -44,10 +44,10 @@ Recruit three to five New York legal aid or reentry organizations.
 
 Test an annual clinic or per-seat license with support. Measure time to prepare a reviewed request, open follow-ups at handoff and staff support needs. A flat desktop license is a secondary option.
 
-## 8. December 22 review
+## 8. NYCEDC fellowship request
 
-Choose a synthetic case and nominate a clinic reviewer.
+Introduce us to budget holders at three to five New York legal aid clinics or reentry organizations.
 
-Ask the reviewer to identify every step requiring client consent or legal judgment. Agree on the evidence a second advisor needs before inviting pilot participants.
+We want to learn whether each clinic would pay for one supported annual seat. With a synthetic case, staff can compare time per reviewed request and missed follow-ups against their current process.
 
-Operator contact: borisruski7@gmail.com
+John Cuentas · borisruski7@gmail.com
