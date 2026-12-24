@@ -66,7 +66,7 @@ def setup(title: str, icon: str = "🛡️") -> str:
 
 def ledger_paths() -> tuple:
     """(ledger_db_path, review_queue_db_path) for this run."""
-    return runtime_mode.db_path(), config.REVIEW_QUEUE_DB_PATH
+    return runtime_mode.db_path(), runtime_mode.review_queue_path()
 
 
 def profile_picker(db_path: str, key: str = "agent_profile"):

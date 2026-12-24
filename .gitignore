@@ -49,6 +49,7 @@ data/sites.json
 .vscode/
 _RECOVERY_METADATA/
 media_archive/
+assets/FOUNDER/BIO_ME20.pdf
 
 # OS files
 .DS_Store

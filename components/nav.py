@@ -116,11 +116,15 @@ def render_page_links(include_home: bool = False) -> None:
             continue
         if section == SECTION_ENGINE and is_cloud_nav:
             continue
+        if section == SECTION_OSINT and runtime_mode.is_demo_mode():
+            continue
             
         st.sidebar.markdown("---")
         st.sidebar.caption(section_label(section))
         for page_path, label, help_text in links:
             if is_cloud_nav and "8_OSINT_Footprint" in page_path:
+                continue
+            if runtime_mode.is_demo_mode() and "10_OSINT_Toolkit" in page_path:
                 continue
             _page_link(page_path, label, help_text)
 

@@ -6,7 +6,7 @@ Rebuild the local application from pinned commit c8b7dd16abe44e169f2d631e1db91d2
 
 ## 2. Where things stand
 
-The source export excludes untracked files. The owner authorized reuse of the identified application ports. The ledger uses SQLite. The release baseline is 1,035 passed, 0 failed, 3 skipped on master.
+The source export excludes untracked files. The owner authorized reuse of the identified application ports. The ledger uses SQLite. The release baseline is 1,040 passed, 0 failed, 3 skipped on master.
 
 ## 3. Key files
 

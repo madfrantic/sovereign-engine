@@ -36,7 +36,7 @@ Playwright supports browser workflows. A CAPTCHA calls for human review. A recor
 
 Use synthetic records to walk through intake, drafting and evidence review.
 
-Build 25feeb2 passed 1,035 tests with zero failures and three registry-dependent skips. Clinic-specific case isolation and a zero-terminal launcher are proposed sprint work.
+The current master suite passed 1,040 tests with zero failures and three registry-dependent skips. Clinic-specific case isolation and a zero-terminal launcher are proposed sprint work.
 
 ## 7. A clinic-led pilot
 

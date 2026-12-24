@@ -74,6 +74,8 @@ def wired(monkeypatch, tmp_path):
     developer's real data/sovereign_engine_review_queue.db.
     """
     monkeypatch.setattr(main, "REVIEW_QUEUE_DB", str(tmp_path / "review_queue.db"))
+    monkeypatch.delenv("API_KEY", raising=False)
+    monkeypatch.delenv("SOVEREIGN_ENGINE_API_HOST", raising=False)
 
     async def fake_scan(account, sites, **kwargs):
         return [dict(row) for row in SCAN_ROWS]
@@ -600,3 +602,20 @@ def test_cors_is_not_a_wildcard(monkeypatch):
 def test_cors_origins_configurable(monkeypatch):
     monkeypatch.setenv("SOVEREIGN_ENGINE_CORS_ORIGINS", "https://a.example, https://b.example")
     assert main.cors_origins() == ["https://a.example", "https://b.example"]
+
+
+def test_api_key_is_required_when_configured(wired, monkeypatch):
+    monkeypatch.setenv("API_KEY", "test-api-key")
+    denied = wired.get("/api/sites")
+    assert denied.status_code == 401
+    allowed = wired.get("/api/sites", headers={"X-API-Key": "test-api-key"})
+    assert allowed.status_code == 200
+    health = wired.get("/health")
+    assert health.status_code == 200
+
+
+def test_public_bind_without_api_key_is_refused(monkeypatch):
+    monkeypatch.setenv("SOVEREIGN_ENGINE_API_HOST", "0.0.0.0")
+    monkeypatch.delenv("API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="API_KEY"):
+        main.assert_safe_bind()

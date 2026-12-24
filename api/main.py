@@ -45,8 +45,9 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -91,6 +92,35 @@ MAX_JOBS = 64
 # the job dict above this DOES survive a restart -- a form left filled and
 # unsubmitted is still filled and unsubmitted tomorrow.
 REVIEW_QUEUE_DB = str(ROOT_DIR / "data" / "sovereign_engine_review_queue.db")
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+_API_KEY_EXEMPT_PATHS = {"/health", "/docs", "/openapi.json", "/redoc"}
+
+
+def configured_api_key() -> str:
+    return (os.getenv("API_KEY") or "").strip()
+
+
+def api_bind_host() -> str:
+    return (os.getenv("SOVEREIGN_ENGINE_API_HOST") or "127.0.0.1").strip() or "127.0.0.1"
+
+
+def current_review_queue_db() -> str:
+    """Honor a test override, otherwise follow the session-aware accessor."""
+    override = (REVIEW_QUEUE_DB or "").strip()
+    default = str(ROOT_DIR / "data" / "sovereign_engine_review_queue.db")
+    if override and override != default:
+        return override
+    import runtime_mode
+    return runtime_mode.review_queue_path()
+
+
+def assert_safe_bind() -> None:
+    """Refuse a public bind when no API key is configured."""
+    host = api_bind_host()
+    if host not in _LOOPBACK_HOSTS and not configured_api_key():
+        raise RuntimeError(
+            "API_KEY must be set when the API is bound to a non-loopback host."
+        )
 
 STATUS_QUEUED = "queued"
 STATUS_RUNNING = "running"
@@ -152,6 +182,7 @@ async def lifespan(app: FastAPI):
 
     _log.info("API up: %s sites, %s brokers",
               len(app.state.registry.get("sites", [])), len(app.state.brokers))
+    assert_safe_bind()
     yield
     app.state.jobs.clear()
 
@@ -169,8 +200,22 @@ app.add_middleware(
     allow_origins=cors_origins(),
     allow_credentials=False,   # no cookies or auth headers; nothing to carry
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "X-API-Key"],
 )
+
+
+@app.middleware("http")
+async def require_api_key(request: Request, call_next):
+    """Enforce X-API-Key whenever API_KEY is set."""
+    key = configured_api_key()
+    if key and request.url.path not in _API_KEY_EXEMPT_PATHS:
+        provided = request.headers.get("X-API-Key", "")
+        if provided != key:
+            return JSONResponse(
+                {"detail": "Invalid or missing API key"},
+                status_code=401,
+            )
+    return await call_next(request)
 
 
 # ----------------------------------------------------------------- helpers
@@ -575,7 +620,7 @@ def _run_optout(broker: str, target: dict, proxy_email: str) -> None:
         reason = review_queue.SUBMIT_REQUIRES_SIGNOFF
 
     try:
-        review_queue.add_item(REVIEW_QUEUE_DB, broker, "optout", reason)
+        review_queue.add_item(current_review_queue_db(), broker, "optout", reason)
     except Exception:  # noqa: BLE001
         # The opt-out itself already ran; failing to file the follow-up note
         # must not be reported as the opt-out failing.
@@ -645,10 +690,11 @@ async def review_items() -> dict:
     the API returns: those say a step needs a person, and this is the list of
     the ones still waiting for one.
     """
-    items = review_queue.pending_items(REVIEW_QUEUE_DB)
+    queue_db = current_review_queue_db()
+    items = review_queue.pending_items(queue_db)
     return {
         "pending": items,
-        "stats": review_queue.stats(REVIEW_QUEUE_DB),
+        "stats": review_queue.stats(queue_db),
         "reasons": review_queue.REASONS,
     }
 
@@ -664,7 +710,7 @@ async def resolve_review_item(
     the whole bug this queue was ported to fix; see utils/review_queue.py.
     """
     try:
-        changed = review_queue.resolve_item(REVIEW_QUEUE_DB, item_id, outcome)
+        changed = review_queue.resolve_item(current_review_queue_db(), item_id, outcome)
     except ValueError as exc:
         raise HTTPException(status_code=404 if "No review item" in str(exc)
                             else 422, detail=str(exc)) from exc
@@ -672,5 +718,5 @@ async def resolve_review_item(
         "item_id": item_id,
         "outcome": outcome,
         "changed": changed,
-        "stats": review_queue.stats(REVIEW_QUEUE_DB),
+        "stats": review_queue.stats(current_review_queue_db()),
     }

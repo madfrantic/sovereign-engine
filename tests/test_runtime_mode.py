@@ -6,9 +6,12 @@ unaffected by any of this -- it must keep pointing at data/sovereign_engine_trac
 while demo mode hands out an isolated database per session and turns off
 the paths that are unsafe on a shared host.
 """
+from pathlib import Path
+
 import pytest
 
 import config
+import review_queue
 import runtime_mode
 
 
@@ -253,6 +256,47 @@ def test_demo_mode_from_secrets_routes_to_session_db(monkeypatch):
     monkeypatch.setattr(runtime_mode, "_secret", lambda name: "true")
     assert runtime_mode.db_path() != config.TRACKER_DB_PATH
     assert runtime_mode.SESSION_DB_PREFIX in runtime_mode.db_path()
+    assert runtime_mode.review_queue_path() != config.REVIEW_QUEUE_DB_PATH
+    assert runtime_mode.evidence_dir() != config.EVIDENCE_DIR
+
+
+def test_two_demo_sessions_do_not_share_queue_or_evidence(monkeypatch):
+    """Hosted visitors must not inherit another session's notes or screenshots."""
+    monkeypatch.setenv(runtime_mode.DEMO_ENV_VAR, "true")
+
+    class _State(dict):
+        pass
+
+    first = _State()
+    second = _State()
+    monkeypatch.setattr(runtime_mode, "_session_state", lambda: first)
+    runtime_mode.reset_fallback_db_path()
+    queue_a = runtime_mode.review_queue_path()
+    evidence_a = runtime_mode.evidence_dir()
+    db_a = runtime_mode.db_path()
+
+    monkeypatch.setattr(runtime_mode, "_session_state", lambda: second)
+    queue_b = runtime_mode.review_queue_path()
+    evidence_b = runtime_mode.evidence_dir()
+    db_b = runtime_mode.db_path()
+
+    assert db_a != db_b
+    assert queue_a != queue_b
+    assert evidence_a != evidence_b
+    assert Path(queue_a).name.startswith(Path(db_a).stem)
+    assert Path(queue_b).name.startswith(Path(db_b).stem)
+
+    review_queue.add_item(queue_a, "Spokeo", "optout", review_queue.CAPTCHA,
+                          note="session-a-note")
+    Path(evidence_a).mkdir(parents=True, exist_ok=True)
+    Path(evidence_a, "session-a.png").write_bytes(b"session-a")
+
+    notes_a = [item.get("note") for item in review_queue.pending_items(queue_a)]
+    notes_b = [item.get("note") for item in review_queue.pending_items(queue_b)]
+    assert "session-a-note" in notes_a
+    assert "session-a-note" not in notes_b
+    assert Path(evidence_a, "session-a.png").is_file()
+    assert not Path(evidence_b, "session-a.png").exists()
 
 
 # --- the shape a session opens on -------------------------------------

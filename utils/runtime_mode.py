@@ -274,6 +274,34 @@ def reset_fallback_db_path() -> None:
     _fallback_db_path = None
 
 
+def _session_store_stem() -> str:
+    """Shared stem for this demo session's tracker, queue, and evidence."""
+    return Path(db_path()).stem
+
+
+def review_queue_path() -> str:
+    """SQLite file for outstanding human work.
+
+    Local mode keeps the durable install-wide queue. Demo mode derives a
+    per-session file from the same stem as `db_path()`, so two hosted
+    visitors cannot read each other's CAPTCHA notes.
+    """
+    if not is_demo_mode():
+        return config.REVIEW_QUEUE_DB_PATH
+    return str(Path(tempfile.gettempdir()) / f"{_session_store_stem()}_review.db")
+
+
+def evidence_dir() -> str:
+    """Directory for hashed evidence screenshots.
+
+    Local mode keeps `data/evidence`. Demo mode uses a per-session folder
+    beside the session database so screenshots cannot leak across visitors.
+    """
+    if not is_demo_mode():
+        return config.EVIDENCE_DIR
+    return str(Path(tempfile.gettempdir()) / f"{_session_store_stem()}_evidence")
+
+
 # --- feature gates ----------------------------------------------------
 # Each of these is a thing that is genuinely unsafe or broken on a shared
 # host, rather than merely different. Kept here so the reason lives in one
@@ -392,7 +420,7 @@ def get_capabilities_matrix() -> dict:
                 "Email notification checks",
             ],
             "ℹ️ Notes": [
-                "All data stored locally in data/sovereign_engine_tracker.db",
+                "All data kept in the local SQLite vault on this machine",
                 "Nothing uploaded or shared",
                 "Can handle 700+ concurrent requests",
                 "Supports desktop browser automation",

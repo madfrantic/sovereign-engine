@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NON-PURSUIT — Digital Sovereignty & Autonomous Compliance</title>
+<title>Sovereign Engine | NYCEDC 2027 Founder Fellowship</title>
 <link rel="icon" href="../sovereign_engine.png">
 <style>
 :root {
@@ -271,6 +271,11 @@ html, body {
   letter-spacing: 0.08em;
 }
 
+@media (max-width: 900px), (max-height: 590px) {
+  .dossier-card, .cta-card { max-height: 100%; overflow: auto; aspect-ratio: auto; }
+  .dossier-footer { flex-wrap: wrap; gap: 8px; }
+  .slide { padding: 44px 14px; }
+}
 /* Dual Video Showcase Layout (Side-by-Side on the Video Slide) */
 .dual-video-wrapper {
   width: 100%;
@@ -298,7 +303,7 @@ html, body {
 .dual-video-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   min-height: 0;
 }
@@ -361,6 +366,13 @@ html, body {
   position: relative;
   background: #000;
 }
+
+.watch {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: #13252e center/cover; color: white; text-decoration: none;
+}
+.watch span { padding: 12px 18px; background: #111; border-radius: 6px; }
+.watch:hover span, .watch:focus span { background: var(--crimson); }
 
 .video-box-frame iframe {
   width: 100%;
@@ -538,7 +550,11 @@ html, body {
 #next-btn { right: 16px; }
 
 @media (max-width: 900px) {
-  .dual-video-grid { grid-template-columns: 1fr; }
+  .dual-video-grid { gap: 8px; }
+  .dual-video-header { padding: 8px; gap: 8px; flex-wrap: wrap; }
+  .video-box-bar { padding: 8px; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
+  .video-box-bar .ext-link { max-width: 100%; padding: 4px 6px; }
+  .watch span { padding: 8px; text-align: center; font-size: 12px; }
   .nav-arrow { display: none; }
   .hud { font-size: 9px; }
   #hud-tl { left: 12px; top: 10px; }
@@ -553,23 +569,22 @@ html, body {
 
 <div id="deck">
 
-  <!-- Slide 01: About Me / Intro -->
+  <!-- Slide 01: Founder and company introduction -->
   <section class="slide active" id="s1">
     <div class="dossier-card">
       <div class="dossier-header">
         <div class="dossier-case-tag">
-          CASE NO. 2026-CCPA-08 // BUILDER DOSSIER
-          <span>PURSUIT x CUNY LaGUARDIA COMMUNITY COLLEGE — AI FUNDAMENTALS</span>
+          FOUNDER PROFILE // NEW YORK CITY
+          <span>NYCEDC 2027 FOUNDER FELLOWSHIP</span>
         </div>
-        <div class="stamp">CONFIDENTIAL SEALED</div>
+        <div class="stamp">APPLICATION</div>
       </div>
       
       <div class="intro-hero">
         <h1 class="intro-name">John Cuentas</h1>
         <div class="intro-project">
           <span>PROJECT:</span>
-          <span class="accent">NON-PURSUIT</span>
-          <span>&gt; THE SOVEREIGN ENGINE</span>
+          <span class="accent">SOVEREIGN ENGINE</span>
         </div>
       </div>
       
@@ -578,39 +593,39 @@ html, body {
           <div class="point-item">
             <div class="point-icon">🎯</div>
             <div class="point-text">
-              <strong>Objective:</strong> Build local-first, zero-knowledge tools to permanently wipe public data footprints.
+              <strong>Objective:</strong> Help legal aid and reentry clinics prepare data-broker removal requests.
             </div>
           </div>
           <div class="point-item">
             <div class="point-icon">⚡</div>
             <div class="point-text">
-              <strong>The Problem:</strong> Break the recurring commercial privacy subscription loop ($15/mo forever).
+              <strong>The Problem:</strong> A sealed court record can still have a separate broker listing to review.
             </div>
           </div>
           <div class="point-item">
             <div class="point-icon">🛡️</div>
             <div class="point-text">
-              <strong>The Engine:</strong> Automated statutory deletion demands (CCPA/GDPR) running entirely on your local machine.
+              <strong>The Engine:</strong> Staff review drafts and track NY Clean Slate follow-ups locally. Live submission is disabled.
             </div>
           </div>
         </div>
         
         <div class="intro-stats-col">
           <div class="stat-box-large">
-            <div class="val">100%</div>
-            <div class="lbl">Zero-Knowledge Local Vault</div>
+            <div class="val">SQLite</div>
+            <div class="lbl">Local data vault</div>
           </div>
           <div class="stat-box-large">
-            <div class="val">1,070+</div>
-            <div class="lbl">Automated Test Verifications</div>
+            <div class="val">1,040</div>
+            <div class="lbl">pytest passed · 3 skipped</div>
           </div>
         </div>
       </div>
       
       <div class="dossier-footer">
-        <div>SUBJECT: JOHN CUENTAS // DEMO DAY 2026</div>
-        <div>DEMO DURATION: 3:00</div>
-        <div>sovereign-engine.streamlit.app</div>
+        <div>JOHN CUENTAS // FOUNDER</div>
+        <div>NYC · 2027</div>
+        <div>madfrantic.github.io/sovereign-engine/</div>
       </div>
     </div>
   </section>
@@ -619,43 +634,43 @@ html, body {
   <!-- Slide 02: PDF Slide Page 01 -->
   <section class="slide" id="s2">
     <div class="slide-img-box">
-      <img src="assets/slides/slide-01.png" alt="Non-Pursuit Presentation Slide 1">
+      <img src="assets/slides/slide-01.png" alt="Sovereign Engine Presentation Slide 1">
     </div>
   </section>
   <!-- Slide 03: PDF Slide Page 02 -->
   <section class="slide" id="s3">
     <div class="slide-img-box">
-      <img src="assets/slides/slide-02.png" alt="Non-Pursuit Presentation Slide 2">
+      <img src="assets/slides/slide-02.png" alt="Sovereign Engine Presentation Slide 2">
     </div>
   </section>
   <!-- Slide 04: PDF Slide Page 03 -->
   <section class="slide" id="s4">
     <div class="slide-img-box">
-      <img src="assets/slides/slide-03.png" alt="Non-Pursuit Presentation Slide 3">
+      <img src="assets/slides/slide-03.png" alt="Sovereign Engine Presentation Slide 3">
     </div>
   </section>
   <!-- Slide 05: PDF Slide Page 04 -->
   <section class="slide" id="s5">
     <div class="slide-img-box">
-      <img src="assets/slides/slide-04.png" alt="Non-Pursuit Presentation Slide 4">
+      <img src="assets/slides/slide-04.png" alt="Sovereign Engine Presentation Slide 4">
     </div>
   </section>
   <!-- Slide 06: PDF Slide Page 05 -->
   <section class="slide" id="s6">
     <div class="slide-img-box">
-      <img src="assets/slides/slide-05.png" alt="Non-Pursuit Presentation Slide 5">
+      <img src="assets/slides/slide-05.png" alt="Sovereign Engine Presentation Slide 5">
     </div>
   </section>
   <!-- Slide 07: PDF Slide Page 06 -->
   <section class="slide" id="s7">
     <div class="slide-img-box">
-      <img src="assets/slides/slide-06.png" alt="Non-Pursuit Presentation Slide 6">
+      <img src="assets/slides/slide-06.png" alt="Sovereign Engine Presentation Slide 6">
     </div>
   </section>
   <!-- Slide 08: PDF Slide Page 07 -->
   <section class="slide" id="s8">
     <div class="slide-img-box">
-      <img src="assets/slides/slide-07.png" alt="Non-Pursuit Presentation Slide 7">
+      <img src="assets/slides/slide-07.png" alt="Sovereign Engine Presentation Slide 7">
     </div>
   </section>
 
@@ -663,8 +678,8 @@ html, body {
   <section class="slide" id="s9">
     <div class="dual-video-wrapper">
       <div class="dual-video-header">
-        <div>📹 NON-PURSUIT // VIDEO SHOWCASE &amp; TUTORIAL</div>
-        <div>OFFICIAL DEMO + FULL APP WALKTHROUGH</div>
+        <div>📹 SOVEREIGN ENGINE // VIDEOS</div>
+        <div>DEMO + APP WALKTHROUGH</div>
       </div>
       
       <div class="dual-video-grid">
@@ -673,19 +688,18 @@ html, body {
           <div class="video-box-bar">
             <div class="tag-demo">
               <span>▶</span>
-              <span>1. DEMO VIDEO (3 MIN)</span>
+              <span>the sovereign agent</span>
             </div>
             <a href="https://youtu.be/-oXW6_I0AjI" target="_blank" rel="noopener noreferrer" class="ext-link">
               ↗ youtu.be/-oXW6_I0AjI
             </a>
           </div>
           <div class="video-box-frame">
-            <iframe 
-              src="https://www.youtube.com/embed/-oXW6_I0AjI?rel=0" 
-              title="the sovereign agent"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-              allowfullscreen>
-            </iframe>
+            <a class="watch" href="https://youtu.be/-oXW6_I0AjI" target="_blank" rel="noopener noreferrer"
+               aria-label="Watch the sovereign agent on YouTube" data-video="-oXW6_I0AjI"
+               style="background-image:linear-gradient(#0003,#0009),url('https://i.ytimg.com/vi/-oXW6_I0AjI/hqdefault.jpg')">
+              <span>▶ Watch on YouTube</span>
+            </a>
           </div>
         </div>
 
@@ -694,45 +708,44 @@ html, body {
           <div class="video-box-bar">
             <div class="tag-tutorial">
               <span>🎓</span>
-              <span>2. APP TUTORIAL &amp; WALKTHROUGH</span>
+              <span>sovereign engine app tutorial</span>
             </div>
             <a href="https://youtu.be/hFP6orcBl3I" target="_blank" rel="noopener noreferrer" class="ext-link">
               ↗ youtu.be/hFP6orcBl3I
             </a>
           </div>
           <div class="video-box-frame">
-            <iframe 
-              src="https://www.youtube.com/embed/hFP6orcBl3I?rel=0" 
-              title="sovereign engine app tutorial"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-              allowfullscreen>
-            </iframe>
+            <a class="watch" href="https://youtu.be/hFP6orcBl3I" target="_blank" rel="noopener noreferrer"
+               aria-label="Watch sovereign engine app tutorial on YouTube" data-video="hFP6orcBl3I"
+               style="background-image:linear-gradient(#0003,#0009),url('https://i.ytimg.com/vi/hFP6orcBl3I/hqdefault.jpg')">
+              <span>▶ Watch on YouTube</span>
+            </a>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Slide 10: Live Streamlit App Launch & Call To Action -->
+  <!-- Slide 10: Project website Launch & Call To Action -->
   <section class="slide" id="s10">
     <div class="cta-card">
-      <div class="stamp green">STATUS: LIVE IN PRODUCTION</div>
-      <h1 class="cta-title">non-pursuit. the sovereign engine</h1>
-      <div class="cta-subtitle">Local-First Autonomous Privacy &amp; Compliance System</div>
+      <div class="stamp green">PROJECT WEBSITE</div>
+      <h1 class="cta-title">Sovereign Engine</h1>
+      <div class="cta-subtitle">Seeking introductions to NYC legal aid and reentry clinic budget holders to evaluate a paid pilot. Willingness to pay remains unverified.</div>
       
       <a href="https://sovereign-engine.streamlit.app/" target="_blank" rel="noopener noreferrer" class="launch-btn-main">
         <span>🚀</span>
-        <span>Launch App: sovereign-engine.streamlit.app</span>
+        <span>Launch Sovereign Engine App</span>
       </a>
       
       <div class="cta-links-row">
-        <a href="https://sovereign-engine.streamlit.app/" target="_blank">🌐 Live Streamlit App</a>
+        <a href="https://madfrantic.github.io/sovereign-engine/" target="_blank">🌐 Project website</a>
         <span>·</span>
         <a href="https://youtu.be/-oXW6_I0AjI" target="_blank">📹 Demo Video</a>
         <span>·</span>
         <a href="https://youtu.be/hFP6orcBl3I" target="_blank">🎓 App Tutorial</a>
         <span>·</span>
-        <a href="BIO_ME20.pdf" target="_blank" rel="noopener noreferrer">📄 Presentation PDF</a>
+        <a href="../../docs/deck/Sovereign_Engine_Deck.pdf" target="_blank" rel="noopener noreferrer">📄 Presentation PDF</a>
         <span>·</span>
         <a href="https://linkedin.com/in/cuentas/" target="_blank" rel="noopener noreferrer">John Cuentas · LinkedIn</a>
         <span>·</span>
@@ -748,15 +761,15 @@ html, body {
 <!-- Chrome HUD -->
 <div class="hud" id="hud-tl">
   <img src="../sovereign_engine.png" alt="Shield">
-  <span>NON-PURSUIT // <b>SOVEREIGN ENGINE</b></span>
+  <span><b>SOVEREIGN ENGINE</b></span>
 </div>
 
 <div class="hud" id="hud-tr">
-  <a href="https://sovereign-engine.streamlit.app/" target="_blank" class="app-link">🚀 Open Live App</a>
+  <a href="https://sovereign-engine.streamlit.app/" target="_blank" rel="noopener noreferrer" class="app-link">🚀 Open app</a>
   <span>SLIDE <b id="slide-no">01</b> / <span id="total-slides">10</span></span>
 </div>
 
-<div class="hud" id="hud-bl">DEMO DAY // CUNY LaGCC &amp; PURSUIT</div>
+<div class="hud" id="hud-bl">NYCEDC 2027 FOUNDER FELLOWSHIP</div>
 
 <div class="hud" id="hud-br">
   <div class="dots" id="dots"></div>
@@ -775,7 +788,9 @@ html, body {
   document.getElementById("total-slides").textContent = ("0" + total).slice(-2);
 
   slides.forEach(function(_, i){
-    var dot = document.createElement("div");
+    var dot = document.createElement("button");
+    dot.type = "button";
+    dot.setAttribute("aria-label", "Go to slide " + (i + 1));
     dot.className = "dot" + (i === 0 ? " on" : "");
     dot.title = "Slide " + (i + 1);
     dot.addEventListener("click", function(e){
@@ -787,6 +802,19 @@ html, body {
 
   window.showSlide = function(n){
     if(n < 0 || n >= total) return;
+    // Local files lack the HTTP referrer YouTube needs for embedded playback.
+    document.querySelectorAll(".video-box-frame iframe").forEach(frame => frame.remove());
+    if (slides[n].id === "s9" && /^https?:$/.test(location.protocol)) {
+      document.querySelectorAll(".watch").forEach(link => {
+        const frame = document.createElement("iframe");
+        frame.title = link.getAttribute("aria-label");
+        frame.referrerPolicy = "strict-origin-when-cross-origin";
+        frame.allowFullscreen = true;
+        frame.src = "https://www.youtube.com/embed/" + link.dataset.video + "?rel=0";
+        frame.style.position = "relative";
+        link.parentElement.append(frame);
+      });
+    }
     slides[idx].classList.remove("active");
     idx = n;
     slides[idx].classList.add("active");
@@ -806,6 +834,7 @@ html, body {
   });
 
   document.addEventListener("keydown", function(e){
+    if(e.target.closest("a, button, input, textarea, select") && (e.key === " " || e.key === "Enter")) return;
     if(e.key === "ArrowRight" || e.key === " " || e.key === "PageDown"){
       showSlide(idx + 1);
     } else if(e.key === "ArrowLeft" || e.key === "PageUp"){
@@ -837,7 +866,7 @@ html, body {
   }, false);
 
   document.getElementById("deck").addEventListener("click", function(e){
-    if(e.target.tagName !== "A" && e.target.tagName !== "BUTTON" && e.target.tagName !== "IFRAME"){
+    if(!e.target.closest("a, button, iframe")){
       showSlide(idx + 1);
     }
   });

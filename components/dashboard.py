@@ -152,7 +152,14 @@ def _save_profile():
 
 def render():
     st.subheader("👤 Identity Profile")
-    st.caption("Enter your personal and contact details. All data is encrypted at rest (Fernet) and stored locally.")
+    if runtime_mode.is_demo_mode():
+        st.caption(
+            "Synthetic walkthrough only. This hosted page keeps entries in this "
+            "browser session and discards them when the tab closes. Do not enter "
+            "a real client's information here."
+        )
+    else:
+        st.caption("Entries are encrypted at rest in the local SQLite vault on this machine.")
     _seed_profile_fields()
     _normalize_state()
 
@@ -182,11 +189,18 @@ def render():
         location_cols[1].selectbox("📍 State", options=_US_STATES, key="pf_state")
 
         with st.expander("➕ Advanced Relational & Historical Vectors (Optional)", expanded=False):
-            st.caption(
-                "Extra correlation vectors. Each one gives brokers another way to be matched "
-                "against you — and gives this app another way to find those listings. All "
-                "optional, all stored locally."
-            )
+            if runtime_mode.is_demo_mode():
+                st.caption(
+                    "Optional synthetic fields for the walkthrough. This hosted page "
+                    "keeps entries in this browser session and discards them when the "
+                    "tab closes. Do not enter a real client's information here."
+                )
+            else:
+                st.caption(
+                    "Extra correlation vectors. Each one gives brokers another way to be matched "
+                    "against you — and gives this app another way to find those listings. All "
+                    "optional, and kept in the local SQLite vault on this machine."
+                )
 
             st.markdown("**Additional identifiers**")
             ident_cols = st.columns(2)
@@ -221,10 +235,16 @@ def render():
         # would silently detach any selector written against it.
         # Contrast for this button is handled by the primary-button rule
         # in components/theme.py, not by a per-key override here.
-        submitted = st.form_submit_button(
-            "🚀 Execute Master Recon", type="primary",
-            use_container_width=True, key="save_master_recon",
-        )
+        if runtime_mode.is_demo_mode():
+            submitted = st.form_submit_button(
+                "Save synthetic profile", type="primary",
+                use_container_width=True, key="save_master_recon",
+            )
+        else:
+            submitted = st.form_submit_button(
+                "🚀 Execute Master Recon", type="primary",
+                use_container_width=True, key="save_master_recon",
+            )
         if submitted:
             if not st.session_state.pf_first_name or not st.session_state.pf_last_name:
                 st.error("First and last name are required.")
@@ -234,7 +254,10 @@ def render():
                 _save_profile()
                 # Force immediate navigation to results page
                 st.session_state.pending_nav = _MODE_RESULTS
-                st.toast("Profile saved! Launching recon…")
+                if runtime_mode.is_demo_mode():
+                    st.toast("Synthetic profile saved for this session.")
+                else:
+                    st.toast("Profile saved! Launching recon…")
                 st.rerun()
 
     # Primary next step, full width and directly under the form. It used

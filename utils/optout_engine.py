@@ -135,7 +135,9 @@ class ExampleBrokerAutomator(BaseBrokerAutomator):
 
 
 def evidence_dir() -> Path:
-    path = Path(config.EVIDENCE_DIR)
+    import runtime_mode
+
+    path = Path(runtime_mode.evidence_dir())
     path.mkdir(parents=True, exist_ok=True)
     return path
 

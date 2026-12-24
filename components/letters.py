@@ -73,6 +73,10 @@ def _render_jurisdiction_picker(profile):
 def render(brokers_df):
     st.title("✉️ Data Broker Deletion")
     st.caption("Generate formal deletion demand letters for data brokers under California Civil Code § 1798.105.")
+    st.info(
+        "If the clinic is sending this for a client, attach signed permission and be ready "
+        "for the business to verify identity or authorization."
+    )
 
     profile = profile_state.get_profile(st.session_state)
     user_name = profile["full_name"]
@@ -84,7 +88,7 @@ def render(brokers_df):
         with st.container(border=True):
             st.markdown("#### 📝 Enter your profile details to start")
             st.caption(
-                "These letters are personalised and legally binding -- they need your name, "
+                "These letters are a draft for staff review. They need the client's name, "
                 "email and location so the broker has a real contact to respond to."
             )
             if st.button("👤 Go to Identity Profile", type="primary"):

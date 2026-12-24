@@ -326,14 +326,25 @@ def test_sidebar_navigation_is_disabled_so_the_links_are_the_only_nav(monkeypatc
     assert "showSidebarNavigation = false" in toml
 
 
-@pytest.mark.parametrize("demo", [False, True], ids=["local", "demo"])
-def test_deep_handle_footprint_renders_without_exception(monkeypatch, tmp_path, demo):
+def test_deep_handle_footprint_renders_without_exception(monkeypatch, tmp_path):
     """components/footprint.py had no caller before it was added to the
     nav, so this is the first path that actually executes its render()."""
-    app = _run(monkeypatch, tmp_path, demo)
+    app = _run(monkeypatch, tmp_path, demo=False)
     app.radio[1].set_value("🖥️ Desktop (full power)").run()
     app.radio(key="nav_mode").set_value("🕸️ Deep Handle Footprint").run()
     assert not app.exception
+
+
+def test_hosted_demo_hides_desktop_osint_and_master_recon(monkeypatch, tmp_path):
+    app = _run(monkeypatch, tmp_path, demo=True)
+    assert not app.exception
+    labels = [getattr(radio, "label", "") for radio in app.sidebar.radio]
+    assert "Select operating environment" not in labels
+    button_labels = [button.label for button in app.button]
+    assert not any("Execute Master Recon" in (label or "") for label in button_labels)
+    captions = " ".join(str(c.value) for c in app.caption)
+    assert "Synthetic walkthrough only" in captions
+    assert "stored locally" not in captions
 
 
 def test_deep_handle_footprint_is_in_the_nav(monkeypatch, tmp_path):
@@ -625,7 +636,8 @@ def test_a_session_still_carrying_auto_lands_on_online(monkeypatch, tmp_path):
     app.session_state["_runtime_startup_default_applied"] = True
     app.run()
     assert not app.exception
-    assert _runtime_radio(app).value == "☁️ Online / cloud (passive)"
+    labels = [getattr(radio, "label", "") for radio in app.sidebar.radio]
+    assert "Select operating environment" not in labels
 
 
 def test_switching_to_desktop_still_works(monkeypatch, tmp_path):

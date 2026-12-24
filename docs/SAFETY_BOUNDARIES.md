@@ -18,7 +18,7 @@ an opt-out without an explicit human action.
 
 ## Data handling
 
-- Personal data is stored locally and encrypted at rest.
+- Personal data is stored on the operator's machine and encrypted at rest.
 - Runtime databases, keys, logs, screenshots, and evidence are excluded from Git.
 - Demo mode uses synthetic data and per-session temporary storage.
 - Network-dependent tests use mocks rather than live identities or broker sites.

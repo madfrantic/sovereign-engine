@@ -14,7 +14,7 @@ cp -n .env.example .env
 python -m streamlit run app.py
 ```
 
-Set the secrets described in the environment template before using real records. John Cuentas monitors the fellowship inbox. Use sender display name John Cuentas for borisruski7@gmail.com. Override it through `SOVEREIGN_ENGINE_OPERATOR_CONTACT` in the environment. Run the suite with `python -m pytest -q`. The release baseline is 1,035 passed, 0 failed, 3 skipped.
+Set the secrets described in the environment template before using real records. John Cuentas monitors the fellowship inbox. Use sender display name John Cuentas for borisruski7@gmail.com. Override it through `SOVEREIGN_ENGINE_OPERATOR_CONTACT` in the environment. Run the suite with `python -m pytest -q`. The release baseline is 1,040 passed, 0 failed, 3 skipped.
 
 Use `./sovereign-engine --agent-stats` to read local ledger counts.
 

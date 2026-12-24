@@ -129,10 +129,18 @@ def test_the_page_shows_no_records_without_the_admin_key(monkeypatch, tmp_path, 
     assert not app.dataframe, "the console rendered data before authenticating"
 
 
+def _admin_key_input(app):
+    return next(field for field in app.text_input if field.label == "Admin key")
+
+
+def _unlock_console(app):
+    return next(button for button in app.button if button.label == "Unlock console")
+
+
 def test_a_wrong_key_does_not_authenticate(monkeypatch, tmp_path, configured):
     app = _run_admin_page(monkeypatch, tmp_path)
-    app.text_input[0].set_value("not-the-key").run()
-    app.button[0].click().run()
+    _admin_key_input(app).set_value("not-the-key").run()
+    _unlock_console(app).click().run()
     assert not app.exception
     assert admin_auth.AUTHENTICATED_KEY not in app.session_state
     assert not app.dataframe
@@ -140,8 +148,8 @@ def test_a_wrong_key_does_not_authenticate(monkeypatch, tmp_path, configured):
 
 def test_the_right_key_opens_the_console(monkeypatch, tmp_path, configured):
     app = _run_admin_page(monkeypatch, tmp_path)
-    app.text_input[0].set_value(GOOD_KEY).run()
-    app.button[0].click().run()
+    _admin_key_input(app).set_value(GOOD_KEY).run()
+    _unlock_console(app).click().run()
     assert not app.exception
     assert app.session_state[admin_auth.AUTHENTICATED_KEY] is True
 
@@ -155,8 +163,8 @@ def test_the_console_lists_a_saved_profile(monkeypatch, tmp_path, configured):
         "email_address": "adaeze@example.com", "current_city": "Brooklyn",
         "current_state": "NY",
     })
-    app.text_input[0].set_value(GOOD_KEY).run()
-    app.button[0].click().run()
+    _admin_key_input(app).set_value(GOOD_KEY).run()
+    _unlock_console(app).click().run()
     assert not app.exception
     assert app.dataframe, "no tables rendered after authenticating"
     frames = [d.value for d in app.dataframe]

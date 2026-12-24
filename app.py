@@ -118,7 +118,7 @@ def _start_agent_engine(db_path: str, review_db_path: str):
 if not runtime_mode.is_demo_mode() and config.AGENT_SCHEDULER_ENABLED:
     broker_ledger.init_ledger(runtime_mode.db_path())
     agent_engine = _start_agent_engine(
-        runtime_mode.db_path(), config.REVIEW_QUEUE_DB_PATH)
+        runtime_mode.db_path(), runtime_mode.review_queue_path())
 else:
     agent_engine = None
 
@@ -277,37 +277,43 @@ st.sidebar.markdown("---")
 with st.sidebar:
     st.caption("⚙️ Runtime environment")
 
-    # Map friendly names to internal modes
-    mode_options = {
-        "☁️ Online / cloud (passive)": "cloud",
-        "🖥️ Desktop (full power)": "desktop",
-    }
-
-    current_override = runtime_mode.get_runtime_override()
-    # Resolve active index
-    active_val = "desktop" if current_override == "desktop" else "cloud"
-    index = list(mode_options.values()).index(active_val)
-
-    selected_label = st.radio(
-        # Kept as the accessible name for screen readers, hidden visually.
-        "Select operating environment",
-        options=list(mode_options.keys()),
-        index=index,
-        label_visibility="collapsed",
-        help="Switch between passive online scanning and unrestricted desktop execution."
-    )
-
-    # Update override on selection change
-    chosen_mode = mode_options[selected_label]
-    if chosen_mode != current_override:
-        runtime_mode.set_runtime_override(chosen_mode)
-        st.rerun()
-
-    # Display active badge
-    if runtime_mode.is_cloud_deployment():
-        st.warning("☁️ **Online runtime active**\n- Passive recon only (Gravatar, PGP, certificate transparency)\n- Heavy sweeps disabled to protect the shared IP")
+    if runtime_mode.is_demo_mode():
+        runtime_mode.set_runtime_override(runtime_mode.OVERRIDE_CLOUD, explicit=False)
+        st.info(
+            "Hosted demo\n- Synthetic session storage only\n- Live recon and desktop sweeps stay off"
+        )
     else:
-        st.success("🖥️ **Desktop runtime active**\n- Full active sweeps enabled\n- Unrestricted 700+ site checks")
+        # Map friendly names to internal modes
+        mode_options = {
+            "☁️ Online / cloud (passive)": "cloud",
+            "🖥️ Desktop (full power)": "desktop",
+        }
+
+        current_override = runtime_mode.get_runtime_override()
+        # Resolve active index
+        active_val = "desktop" if current_override == "desktop" else "cloud"
+        index = list(mode_options.values()).index(active_val)
+
+        selected_label = st.radio(
+            # Kept as the accessible name for screen readers, hidden visually.
+            "Select operating environment",
+            options=list(mode_options.keys()),
+            index=index,
+            label_visibility="collapsed",
+            help="Switch between passive online scanning and unrestricted desktop execution."
+        )
+
+        # Update override on selection change
+        chosen_mode = mode_options[selected_label]
+        if chosen_mode != current_override:
+            runtime_mode.set_runtime_override(chosen_mode)
+            st.rerun()
+
+        # Display active badge
+        if runtime_mode.is_cloud_deployment():
+            st.warning("☁️ **Online runtime active**\n- Passive recon only (Gravatar, PGP, certificate transparency)\n- Heavy sweeps disabled to protect the shared IP")
+        else:
+            st.success("🖥️ **Desktop runtime active**\n- Full active sweeps enabled\n- Unrestricted 700+ site checks")
 
 vault_gate.render_lock_control()
 
@@ -885,4 +891,7 @@ elif mode == "🗓️ Deletion Timeline":
 # ---------------------------------------------------------------------------
 # Footer
 # ---------------------------------------------------------------------------
-st.caption(f"{config.APP_HEADLINE} — for educational purposes only. Not legal advice.", text_alignment="center")
+st.caption(
+    "Drafting aid for authorized casework. Not legal advice. Counsel reviews eligibility and correspondence.",
+    text_alignment="center",
+)

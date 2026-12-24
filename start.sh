@@ -14,12 +14,13 @@ if [ -f .env ]; then
 fi
 
 echo "Starting FastAPI remediation/scanning backend on port 8000..."
-uvicorn api.main:app --host 0.0.0.0 --port 8000 > "$DIR/api.log" 2>&1 &
+export SOVEREIGN_ENGINE_API_HOST=127.0.0.1
+uvicorn api.main:app --host 127.0.0.1 --port 8000 > "$DIR/api.log" 2>&1 &
 API_PID=$!
 
 echo "Starting Streamlit UI on port 8501..."
 streamlit run app.py \
-    --server.address=0.0.0.0 \
+    --server.address=127.0.0.1 \
     --server.port=8501 \
     --server.headless=true \
     --server.enableCORS=false \

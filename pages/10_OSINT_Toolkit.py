@@ -8,6 +8,12 @@ import os
 import pandas as pd
 import streamlit as st
 
+import runtime_mode
+
+if runtime_mode.is_demo_mode():
+    st.info("OSINT Toolkit is unavailable on the hosted demo.")
+    st.stop()
+
 import config
 import osint_catalog
 

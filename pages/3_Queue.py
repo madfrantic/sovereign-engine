@@ -10,13 +10,13 @@ page_shell.setup("Queue", "📋")
 
 import streamlit as st
 
-import config
 import review_queue
+import runtime_mode
 
 st.title("📋 Review queue")
 st.caption("Every item here is a step a machine refused to take on your behalf.")
 
-db = config.REVIEW_QUEUE_DB_PATH
+db = runtime_mode.review_queue_path()
 stats = review_queue.stats(db)
 
 cols = st.columns(4)
