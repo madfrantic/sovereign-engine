@@ -140,7 +140,7 @@ def _template_environment() -> Environment:
 
     Letters are rendered by remediation, which owns its own Environment --
     this one exists so the API can list and preview what is on disk without
-    becoming a second renderer. Two environments rendering legally binding
+    becoming a second renderer. Two environments rendering staff-review draft
     text is how the two drift apart.
     """
     return Environment(

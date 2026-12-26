@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "updated": "2026-12-26",
+  "local_only": true,
+  "tools": [
+    {
+      "tool_id": "ca-cppa-broker-registry",
+      "name": "California CPPA data broker registry",
+      "category": "broker_registry_feed",
+      "status": "active",
+      "local_only": true,
+      "last_reviewed": "2026-12-26",
+      "capabilities": [
+        "Official California registered data-broker list",
+        "Manual cross-check against clinic broker set"
+      ],
+      "known_limits": [
+        "Registry membership is not proof a broker holds a given client",
+        "Downloaded snapshots go stale; staff re-check before relying on a name"
+      ]
+    },
+    {
+      "tool_id": "tx-sos-broker-registry",
+      "name": "Texas SOS data broker registry",
+      "category": "broker_registry_feed",
+      "status": "watching",
+      "local_only": true,
+      "last_reviewed": "2026-12-26",
+      "capabilities": [
+        "Official Texas registered data-broker list",
+        "Compare coverage gaps against the California registry"
+      ],
+      "known_limits": [
+        "Texas registration does not create a California deletion right",
+        "No live fetch from the hosted demo"
+      ]
+    },
+    {
+      "tool_id": "playwright-locator-profiles",
+      "name": "Playwright locator profiles",
+      "category": "optout_automation",
+      "status": "watching",
+      "local_only": true,
+      "last_reviewed": "2026-12-26",
+      "capabilities": [
+        "Local dry-run form fill against known broker pages",
+        "Selector drift notes for staff review"
+      ],
+      "known_limits": [
+        "Stops at CAPTCHA and other challenges",
+        "Live submission stays off"
+      ]
+    },
+    {
+      "tool_id": "whatsmyname-local-cache",
+      "name": "WhatsMyName local cache",
+      "category": "open_source_recon",
+      "status": "active",
+      "local_only": true,
+      "last_reviewed": "2026-12-26",
+      "capabilities": [
+        "Offline username-site definitions already cached on disk"
+      ],
+      "known_limits": [
+        "A hit is a lead, not a verified client listing",
+        "Hosted demo uses synthetic results only"
+      ]
+    },
+    {
+      "tool_id": "manual-registry-change-notes",
+      "name": "Manual registry change notes",
+      "category": "update_notes",
+      "status": "deprecated",
+      "local_only": true,
+      "last_reviewed": "2026-12-26",
+      "capabilities": [
+        "Staff-maintained notes about registry schema drift"
+      ],
+      "known_limits": [
+        "Not an official feed",
+        "Superseded by the CA and TX registry watch entries"
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 """
 Headless compiler for CCPA demand letters.
 
-This is the single source of truth for legally binding text. It was
+This is the single source of truth for staff-review draft text. It was
 extracted out of components/letters.py so the on-screen preview and the
 audit-trail ZIP render from the same code path -- two render paths for
 statutory language is exactly the kind of thing that drifts silently and
@@ -77,19 +77,23 @@ def available_templates() -> list:
 def compile_demand_letter(broker_name: str, target_profile: dict,
                           record_url: str = None,
                           template_type: str = "ccpa_deletion",
-                          current_date: str = None) -> str:
+                          current_date: str = None,
+                          staff_verified_match: bool = False) -> str:
     """Render one broker's demand letter.
 
     target_profile carries the identity block the letter is personalized
-    with: name, location, email. record_url is the specific listing being
-    demanded down; it's optional so the packager can still compile a
-    letter for a broker logged without one, in which case the template
-    receives an empty string rather than the literal "None".
+    with: name, location, email. A verified listing URL, or an explicit
+    staff_verified_match flag, is required so the clinic does not draft a
+    blind opt-out that would send client PII to a broker that may not
+    hold the record.
 
     current_date is injectable purely so tests can assert byte-identical
     output for identical inputs -- it defaults to today, which is what
     every real caller wants.
     """
+    from readiness_store import require_verified_listing
+
+    require_verified_listing(record_url, staff_verified_match)
     if template_type not in TEMPLATE_FILES:
         raise ValueError(
             f"Unknown template_type {template_type!r}; expected one of {available_templates()}"

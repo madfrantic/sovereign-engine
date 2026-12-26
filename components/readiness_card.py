@@ -105,6 +105,14 @@ def render(
         else:
             st.caption(f"Case `{active_case_id}` — local SQLite vault.")
 
+        st.caption(summary.get("scope_label") or "0 brokers · 0 fields")
+        st.markdown("##### Scope & Limits")
+        st.caption(
+            "In scope: people-search and public-record broker drafts + 45-day follow-up tracking. "
+            "Out of scope (manual/counsel): credit bureaus (Equifax/Experian/TransUnion), "
+            "ad/health-inference networks, dark web, and NY Clean Slate (CPL 160.57) legal eligibility."
+        )
+
         # A. 4-Stage Exposure Readiness Card
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Listings Found", summary["found"])

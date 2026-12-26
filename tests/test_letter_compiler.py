@@ -59,10 +59,13 @@ def test_record_url_is_embedded():
     assert "https://spokeo.test/record/9" in letter
 
 
-def test_missing_record_url_renders_empty_not_none():
-    """A request logged without a record URL still gets a letter -- but it
-    must never contain the literal string 'None'."""
-    letter = compile_demand_letter("Spokeo", PROFILE, None)
+def test_missing_record_url_is_blocked_until_staff_verifies():
+    """Blind drafts are refused unless staff explicitly verify the match."""
+    with pytest.raises(ValueError, match="Verify an active listing first"):
+        compile_demand_letter("Spokeo", PROFILE, None)
+    letter = compile_demand_letter(
+        "Spokeo", PROFILE, None, staff_verified_match=True
+    )
     assert "None" not in letter
 
 

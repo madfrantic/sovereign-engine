@@ -27,7 +27,7 @@ templates via letter_compiler; platforms use platform_erasure_request.j2.
 HUMAN VALIDATION ZONE
 
 This repo's docs/SAFETY_BOUNDARIES.md designates demand-letter content a Human Validation
-Zone: legally binding text requires manual sign-off before use. The broker
+Zone: staff-review draft text requires manual sign-off before use. The broker
 path is unaffected -- it renders templates that already have that sign-off,
 through the same compiler, with no change to their text.
 
@@ -265,6 +265,16 @@ def plan_broker_demands(broker_rows: list, profile: dict, *,
         }
         channel = privacy_contacts.best_channel(contact)
         record_url = (row.get("record_urls") or [""])[0]
+        from readiness_store import BLIND_BLAST_MESSAGE, listing_is_verified
+
+        staff_verified_match = bool(row.get("staff_verified_match"))
+        if listing_is_verified(record_url, staff_verified_match):
+            body = letter_compiler.compile_demand_letter(
+                row.get("broker", ""), profile, record_url=record_url,
+                template_type=template, current_date=current_date,
+                staff_verified_match=staff_verified_match)
+        else:
+            body = BLIND_BLAST_MESSAGE
 
         payloads.append(_payload(
             exposure_type=EXPOSURE_BROKER,
@@ -276,9 +286,7 @@ def plan_broker_demands(broker_rows: list, profile: dict, *,
             contact=contact,
             channel=channel,
             subject=f"{jurisdiction.label} deletion request — {profile.get('name', '')}",
-            body=letter_compiler.compile_demand_letter(
-                row.get("broker", ""), profile, record_url=record_url,
-                template_type=template, current_date=current_date),
+            body=body,
             template=template,
             jurisdiction=jurisdiction,
             evidence=(f"broker search returned a matching record"
@@ -344,7 +352,7 @@ def _caveats(scored: dict, payloads: list) -> list:
     if unsigned:
         caveats.append(
             f"{len(unsigned)} payload(s) render from a template that has not had the "
-            "human sign-off this repo's docs/SAFETY_BOUNDARIES.md requires for legally binding text. "
+            "human sign-off this repo's docs/SAFETY_BOUNDARIES.md requires for staff-review draft text. "
             "They are drafts for review, not documents to send."
         )
     unresolved = [p for p in payloads if p["delivery_channel"] == "none"]
