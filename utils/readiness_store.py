@@ -34,6 +34,11 @@ BADGE_NEUTRAL = "neutral"
 BADGE_AMBER = "amber"
 BADGE_RED = "red"
 
+BLIND_BLAST_MESSAGE = (
+    "Verify an active listing first. Sovereign Engine does not send blind "
+    "opt-outs that expose client PII to brokers that do not hold it."
+)
+
 _CASE_ID_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$")
 
 _SCHEMA_SQL = """
@@ -50,6 +55,8 @@ CREATE TABLE IF NOT EXISTS case_broker_status (
                       )),
     listing_url       TEXT,
     listing_hash      TEXT,
+    exposed_fields    TEXT,
+    staff_verified_match INTEGER NOT NULL DEFAULT 0,
     sent_at           TEXT,
     due_at            TEXT,
     last_checked_at   TEXT,
@@ -119,6 +126,12 @@ def _connect(db_path: str):
         conn.execute("ALTER TABLE case_broker_status ADD COLUMN prior_listing_hash TEXT")
     if "prior_checked_at" not in existing_cols:
         conn.execute("ALTER TABLE case_broker_status ADD COLUMN prior_checked_at TEXT")
+    if "exposed_fields" not in existing_cols:
+        conn.execute("ALTER TABLE case_broker_status ADD COLUMN exposed_fields TEXT")
+    if "staff_verified_match" not in existing_cols:
+        conn.execute(
+            "ALTER TABLE case_broker_status ADD COLUMN staff_verified_match INTEGER NOT NULL DEFAULT 0"
+        )
     conn.commit()
     try:
         yield conn
@@ -130,6 +143,57 @@ def init_case_db(db_path: str) -> None:
     """Initialize the case_broker_status table and indexes in `db_path`."""
     with _connect(db_path):
         pass
+
+
+def listing_is_verified(
+    listing_url: str | None = None,
+    staff_verified_match: bool = False,
+) -> bool:
+    """True when staff confirmed a live listing or supplied a listing URL."""
+    if staff_verified_match:
+        return True
+    url = (listing_url or "").strip()
+    return url.startswith("http://") or url.startswith("https://")
+
+
+def require_verified_listing(
+    listing_url: str | None = None,
+    staff_verified_match: bool = False,
+) -> None:
+    """Block draft packets that would blast PII at an unverified broker."""
+    if not listing_is_verified(listing_url, staff_verified_match):
+        raise ValueError(BLIND_BLAST_MESSAGE)
+
+
+def parse_exposed_fields(raw) -> list[str]:
+    """Normalize exposed-field storage into a distinct list of field names."""
+    if raw is None or raw == "":
+        return []
+    if isinstance(raw, (list, tuple)):
+        values = raw
+    else:
+        text = str(raw).strip()
+        if text.startswith("["):
+            try:
+                import json
+                values = json.loads(text)
+            except Exception:
+                values = [part.strip() for part in text.split(",")]
+        else:
+            values = [part.strip() for part in text.split(",")]
+    seen = []
+    for value in values:
+        name = str(value).strip()
+        if name and name not in seen:
+            seen.append(name)
+    return seen
+
+
+def format_scope_label(distinct_brokers: int, exposed_fields: int) -> str:
+    """Honest scope line: sources stay separate from field counts."""
+    broker_word = "broker" if distinct_brokers == 1 else "brokers"
+    field_word = "field" if exposed_fields == 1 else "fields"
+    return f"{distinct_brokers} {broker_word} · {exposed_fields} {field_word}"
 
 
 def compute_listing_hash(normalized_text: str) -> str:
@@ -195,6 +259,8 @@ def upsert_broker_status(
     due_at: str | None = None,
     last_checked_at: str | None = None,
     blocker_reason: str | None = None,
+    exposed_fields=None,
+    staff_verified_match: bool = False,
 ) -> int:
     """Insert or update a broker status row for this case."""
     if status not in VALID_STATUSES:
@@ -203,6 +269,10 @@ def upsert_broker_status(
     if sent_at and not computed_due:
         computed_due = compute_due_at(sent_at)
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    fields_json = None
+    if exposed_fields is not None:
+        import json
+        fields_json = json.dumps(parse_exposed_fields(exposed_fields))
 
     with _connect(db_path) as conn:
         existing = conn.execute(
@@ -214,12 +284,14 @@ def upsert_broker_status(
                 """
                 INSERT INTO case_broker_status (
                     broker_slug, status, listing_url, listing_hash,
-                    sent_at, due_at, last_checked_at, blocker_reason, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    sent_at, due_at, last_checked_at, blocker_reason, updated_at,
+                    exposed_fields, staff_verified_match
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     broker_slug, status, listing_url, listing_hash,
                     sent_at, computed_due, last_checked_at, blocker_reason, now_iso,
+                    fields_json, 1 if staff_verified_match else 0,
                 ),
             )
             conn.commit()
@@ -235,12 +307,16 @@ def upsert_broker_status(
                 due_at = COALESCE(?, due_at),
                 last_checked_at = COALESCE(?, last_checked_at),
                 blocker_reason = ?,
-                updated_at = ?
+                updated_at = ?,
+                exposed_fields = COALESCE(?, exposed_fields),
+                staff_verified_match = CASE
+                    WHEN ? THEN 1 ELSE staff_verified_match END
             WHERE id = ?
             """,
             (
                 status, listing_url, listing_hash,
                 sent_at, computed_due, last_checked_at, blocker_reason, now_iso,
+                fields_json, 1 if staff_verified_match else 0,
                 existing["id"],
             ),
         )
@@ -357,6 +433,11 @@ def get_readiness_summary(db_path: str, today: date | None = None) -> dict:
 
     clocks.sort(key=lambda c: c["days_remaining"])
     escalated = counts["NEEDS_MANUAL"] + counts["RELISTED"]
+    distinct_brokers = len({row["broker_slug"] for row in rows if row.get("broker_slug")})
+    exposed_fields = 0
+    for row in rows:
+        fields = parse_exposed_fields(row.get("exposed_fields"))
+        exposed_fields += len(fields) if fields else (1 if row.get("listing_url") else 0)
     return {
         "found": counts["FOUND"],
         "draft_pending": counts["DRAFT_PENDING"],
@@ -367,7 +448,33 @@ def get_readiness_summary(db_path: str, today: date | None = None) -> dict:
         "escalated": escalated,
         "clocks": clocks,
         "total": len(rows),
+        "distinct_brokers": distinct_brokers,
+        "exposed_fields": exposed_fields,
+        "scope_label": format_scope_label(distinct_brokers, exposed_fields),
     }
+
+
+def generate_draft_packet(
+    broker_name: str,
+    target_profile: dict,
+    listing_url: str | None = None,
+    *,
+    staff_verified_match: bool = False,
+    template_type: str = "ccpa_deletion",
+    current_date: str | None = None,
+) -> str:
+    """Compile a staff-review draft only after a listing is verified."""
+    require_verified_listing(listing_url, staff_verified_match)
+    from letter_compiler import compile_demand_letter
+
+    return compile_demand_letter(
+        broker_name,
+        target_profile,
+        record_url=listing_url,
+        template_type=template_type,
+        current_date=current_date,
+        staff_verified_match=staff_verified_match,
+    )
 
 
 def _display_broker_name(slug: str) -> str:
@@ -501,6 +608,7 @@ def seed_synthetic_cases(
             listing_url="https://www.spokeo.com/Jordan-Vale/demo",
             listing_hash=compute_listing_hash("Jordan Vale Sacramento CA 95814"),
             sent_at=(ref_today - timedelta(days=39)).isoformat(),
+            exposed_fields=["name", "address", "phone", "email", "age", "relatives", "listing_url"],
         )
         upsert_broker_status(
             case_a_db, "whitepages", "SENT_WAITING",

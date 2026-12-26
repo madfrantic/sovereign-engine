@@ -208,6 +208,15 @@ def build_summary(requests, discovered, exposure_checks, generated_at=None,
             "requests_overdue": sum(1 for r in requests if r.get("is_overdue")),
             "accounts_discovered": len(discovered),
             "accounts_verified": len(verified),
+            "distinct_brokers": len({
+                r.get("broker_name") for r in requests if r.get("broker_name")
+            }),
+            "exposed_fields": sum(
+                len(r.get("exposed_fields") or [])
+                if isinstance(r.get("exposed_fields"), (list, tuple))
+                else (1 if r.get("broker_name") else 0)
+                for r in requests
+            ),
         },
         "deletion_requests": [
             {
@@ -239,6 +248,22 @@ def build_summary(requests, discovered, exposure_checks, generated_at=None,
         "osint_findings": osint_findings or {},
         "relational_entities": (target_profile or {}).get("relational_entities") or [],
         "relational_disassociation_clause": relational_disassociation_clause(target_profile or {}),
+        "scope_label": __import__("readiness_store").format_scope_label(
+            len({r.get("broker_name") for r in requests if r.get("broker_name")}),
+            sum(
+                len(r.get("exposed_fields") or [])
+                if isinstance(r.get("exposed_fields"), (list, tuple))
+                else (1 if r.get("broker_name") else 0)
+                for r in requests
+            ),
+        ),
+        "scope_limits": {
+            "in_scope": "People-search and public-record broker drafts plus 45-day follow-up tracking.",
+            "out_of_scope": (
+                "Credit bureaus (Equifax/Experian/TransUnion), ad/health-inference "
+                "networks, dark web, and NY Clean Slate (CPL 160.57) legal eligibility."
+            ),
+        },
     }
 
 
@@ -294,9 +319,9 @@ def build_audit_package(requests, discovered, exposure_checks, target_profile,
     twice (an initial demand and a follow-up) and the archive wants one
     canonical letter per recipient, not two identical files.
 
-    A missing record_url doesn't block compilation -- a request logged
-    without one still gets its letter, with that line rendered empty,
-    rather than being silently dropped from the evidence package.
+    A missing record_url blocks letter compilation. The archive still
+    records the logged requests, and the summary notes that a verified
+    listing is required before a draft packet is generated.
 
     Statutory template selection: `target_profile` carries `state` and
     `country` (from profile_state) so each letter routes through
@@ -324,10 +349,18 @@ def build_audit_package(requests, discovered, exposure_checks, target_profile,
     # letters is exactly the kind of contradiction that discredits an
     # evidence package.
     letters = {}
+    blocked_brokers = []
     used_template_types = set()
+    from readiness_store import listing_is_verified
+
+    staff_verified_match = bool((target_profile or {}).get("staff_verified_match"))
+    can_draft = listing_is_verified(record_url, staff_verified_match)
     for request in requests:
         broker = request.get("broker_name")
-        if not broker or broker in letters:
+        if not broker or broker in letters or broker in blocked_brokers:
+            continue
+        if not can_draft:
+            blocked_brokers.append(broker)
             continue
         template_type = (
             broker_template_types.get(broker)
@@ -336,6 +369,7 @@ def build_audit_package(requests, discovered, exposure_checks, target_profile,
         used_template_types.add(template_type)
         letters[broker] = compile_demand_letter(
             broker, target_profile, record_url=record_url, template_type=template_type,
+            staff_verified_match=staff_verified_match,
         )
 
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -343,6 +377,7 @@ def build_audit_package(requests, discovered, exposure_checks, target_profile,
             requests, discovered, exposure_checks, generated_at, target_profile,
             osint_findings=osint_findings, template_types=used_template_types,
         )
+        summary["blocked_unverified_brokers"] = blocked_brokers
         archive.writestr(SUMMARY_NAME, json.dumps(summary, indent=2, ensure_ascii=False))
         archive.writestr(VERIFICATION_NAME, build_verification_log(discovered))
         archive.writestr(

@@ -19,7 +19,7 @@ from a shared host against an audience member's address. Every row it
 produces is therefore stamped simulated=1, and callers that surface
 these rows are expected to say so. A simulated hit rendered as a real
 finding is the one failure mode that matters here, because this app's
-whole output is a legally binding demand letter.
+whole output is a staff-review demand letter.
 
 ## holehe compatibility
 

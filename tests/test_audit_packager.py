@@ -155,11 +155,13 @@ def test_empty_campaign_still_produces_valid_archive():
         assert json.loads(zf.read(SUMMARY_NAME))["totals"]["requests_logged"] == 0
 
 
-def test_request_without_record_url_still_gets_a_letter():
+def test_request_without_record_url_does_not_get_a_letter():
     payload = build_audit_package(REQUESTS, DISCOVERED, EXPOSURE, PROFILE, record_url=None)
     with zipfile.ZipFile(io.BytesIO(payload)) as zf:
-        letter = zf.read(f"{DEMANDS_DIR}/spokeo_demand.txt").decode("utf-8")
-    assert "None" not in letter
+        letters = [n for n in zf.namelist() if n.startswith(f"{DEMANDS_DIR}/")]
+        summary = json.loads(zf.read(SUMMARY_NAME))
+    assert letters == []
+    assert "Spokeo" in summary["blocked_unverified_brokers"]
 
 
 def test_package_writes_nothing_to_disk(tmp_path, monkeypatch):
@@ -173,6 +175,7 @@ def test_package_writes_nothing_to_disk(tmp_path, monkeypatch):
 
 
 def _letter_for(profile, **kwargs):
+    kwargs.setdefault("record_url", "https://x.test/1")
     payload = build_audit_package(REQUESTS, DISCOVERED, EXPOSURE, profile, **kwargs)
     with zipfile.ZipFile(io.BytesIO(payload)) as zf:
         return zf.read(f"{DEMANDS_DIR}/spokeo_demand.txt").decode("utf-8")
@@ -227,6 +230,7 @@ def test_broker_without_recorded_template_falls_back_to_auto_routing():
 
 
 def _readme_for(profile, **kwargs):
+    kwargs.setdefault("record_url", "https://x.test/1")
     payload = build_audit_package(REQUESTS, DISCOVERED, EXPOSURE, profile, **kwargs)
     with zipfile.ZipFile(io.BytesIO(payload)) as zf:
         return zf.read(README_NAME).decode("utf-8")
@@ -288,7 +292,8 @@ def test_readme_orders_blocks_by_router_precedence_not_broker_order():
 
 def test_summary_lists_the_statutes_present_in_the_batch():
     payload = build_audit_package(REQUESTS, DISCOVERED, EXPOSURE,
-                                  {**PROFILE, "state": "NY", "country": "US"})
+                                  {**PROFILE, "state": "NY", "country": "US"},
+                                  record_url="https://x.test/1")
     with zipfile.ZipFile(io.BytesIO(payload)) as zf:
         summary = json.loads(zf.read(SUMMARY_NAME))
     assert any("380" in s for s in summary["statutes"])

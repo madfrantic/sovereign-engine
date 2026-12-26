@@ -18,6 +18,7 @@ import runtime_mode
 import usage_metrics
 import database
 from letter_compiler import compile_demand_letter
+from readiness_store import BLIND_BLAST_MESSAGE, listing_is_verified
 from mailto_builder import build_mailto_link, mailto_length, is_mailto_safe
 from tracker import add_request
 from validators import is_valid_url
@@ -25,7 +26,8 @@ import profile_state
 import jurisdiction_router
 
 
-def _render_letter(broker_name, user_name, user_location, user_email, record_url, template_type):
+def _render_letter(broker_name, user_name, user_location, user_email, record_url, template_type,
+                  staff_verified_match=False):
     """Thin adapter over the shared compiler -- the statutory text itself
     lives in utils/letter_compiler.py so the audit-trail ZIP renders from
     the identical code path."""
@@ -35,6 +37,7 @@ def _render_letter(broker_name, user_name, user_location, user_email, record_url
          "relational_entities": (database.get_latest_target_profile(runtime_mode.db_path()) or {}).get("relational_entities", [])},
         record_url=record_url,
         template_type=template_type,
+        staff_verified_match=staff_verified_match,
     )
 
 
@@ -113,7 +116,12 @@ def render(brokers_df):
     if record_url and not is_valid_url(record_url):
         st.warning("Record URL should start with http:// or https://")
 
-    ready = bool(record_url) and is_valid_url(record_url)
+    staff_verified_match = st.checkbox(
+        "Staff verified an active listing match",
+        value=False,
+        help="Use only after a human confirmed the broker currently holds this client's listing.",
+    )
+    ready = listing_is_verified(record_url if is_valid_url(record_url or "") else "", staff_verified_match)
 
     if brokers_df.empty:
         st.error("Unable to load broker data. Check data/brokers.csv.")
@@ -131,7 +139,7 @@ def render(brokers_df):
     st.subheader("🎯 Step 1: Target selection")
 
     if not ready:
-        st.info("Add a record URL above to generate letters.")
+        st.info(BLIND_BLAST_MESSAGE)
 
     elif not batch_mode:
         broker_options = brokers_df["broker_name"].tolist()
@@ -178,6 +186,7 @@ def render(brokers_df):
 
             rendered_letter = _render_letter(
                 selected_broker, user_name, user_location, user_email, record_url, template_type,
+                staff_verified_match=staff_verified_match,
             )
 
             st.markdown("##### 📄 Generated demand letter")
@@ -299,6 +308,7 @@ def render(brokers_df):
                 for broker_name in confirmed_brokers:
                     letters[broker_name] = _render_letter(
                         broker_name, user_name, user_location, user_email, record_url, template_type,
+                        staff_verified_match=staff_verified_match,
                     )
 
                 with st.expander(f"Preview ({len(letters)} letters)", expanded=True):

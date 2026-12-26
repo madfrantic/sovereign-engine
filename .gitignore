@@ -32,6 +32,7 @@ reports/
 output/
 uploads/
 data/evidence/
+data/playbook_ledger.jsonl
 data/*.bak.*
 data/vault.salt
 data/vault.verifier

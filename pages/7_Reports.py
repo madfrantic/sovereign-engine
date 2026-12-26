@@ -28,11 +28,23 @@ if profile:
     removals = broker_ledger.get_removals(db_path, profile_id=profile["id"])
     evidence = broker_ledger.get_evidence(db_path)
 
+    distinct_brokers = len({s["broker_id"] for s in scans})
+    found_records = sum(1 for s in scans if s["found"])
     cols = st.columns(4)
-    cols[0].metric("Brokers scanned", len({s["broker_id"] for s in scans}))
-    cols[1].metric("Records found", sum(1 for s in scans if s["found"]))
+    cols[0].metric("Distinct brokers / sources", distinct_brokers)
+    cols[1].metric("Exposed records / fields", found_records)
     cols[2].metric("Removals confirmed", stats["removals_confirmed"])
     cols[3].metric("Evidence captured", stats["evidence_captured"])
+    st.caption(
+        f"{distinct_brokers} broker{'s' if distinct_brokers != 1 else ''} · "
+        f"{found_records} field{'s' if found_records != 1 else ''}. "
+        "Counts stay split so one listing with several fields is not reported as several removals."
+    )
+    st.caption(
+        "In scope: people-search and public-record broker drafts + 45-day follow-up tracking. "
+        "Out of scope (manual/counsel): credit bureaus, ad/health-inference networks, dark web, "
+        "and NY Clean Slate (CPL 160.57) legal eligibility."
+    )
 
     st.divider()
     st.subheader("Where records were found")

@@ -82,6 +82,8 @@ MPA_SECTIONS = [
         ("pages/6_Verification.py", "✅ Verification", "Re-check whether a broker actually delisted you."),
         ("pages/7_Reports.py", "📊 Reports", "Ledger reporting and exports."),
         ("pages/9_Settings.py", "⚙️ Settings", "Agent scheduler and runtime configuration."),
+        ("pages/12_Playbook_Radar.py", "📡 Playbook & Tool Radar",
+         "Local OSINT watchlist and zero-PII workflow outcomes."),
     ]),
     (SECTION_ADMIN, [
         ("pages/11_Admin.py", "🗄️ Owner console",
