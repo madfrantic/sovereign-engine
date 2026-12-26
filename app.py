@@ -32,6 +32,7 @@ import debug_view
 from components import vault_gate
 from components import letters as letters_component
 from components import dashboard as dashboard_component
+from components import readiness_card as readiness_card_component
 from components import master as master_component
 from components import campaign_timeline as campaign_timeline_component
 from components import footprint as footprint_component
@@ -414,6 +415,7 @@ theme.masthead(
 # MODE: Identity Profile
 # ---------------------------------------------------------------------------
 if mode == "👤 Identity Profile":
+    readiness_card_component.render()
     dashboard_component.render()
 
 elif mode == "🔍 Intelligence Dossier":

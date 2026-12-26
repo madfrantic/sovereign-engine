@@ -41,6 +41,9 @@ AUDIT_PACKAGE_BUILT = "audit_package_built"
 EXPORT_DOWNLOADED = "export_downloaded"
 SEALING_SCREENED = "sealing_screened"
 DEMO_SEEDED = "demo_seeded"
+MINUTES_TO_REVIEWED_REQUEST = "minutes_to_reviewed_request"
+FOLLOWUP_MISSED = "followup_missed"
+HANDOFF_REOPENED = "handoff_reopened"
 
 EVENTS = (
     SESSION_STARTED,
@@ -53,6 +56,9 @@ EVENTS = (
     EXPORT_DOWNLOADED,
     SEALING_SCREENED,
     DEMO_SEEDED,
+    MINUTES_TO_REVIEWED_REQUEST,
+    FOLLOWUP_MISSED,
+    HANDOFF_REOPENED,
 )
 
 # Human-facing labels for the metrics panel, kept next to the names they
@@ -68,6 +74,9 @@ LABELS = {
     EXPORT_DOWNLOADED: "Exports downloaded",
     SEALING_SCREENED: "Sealing screenings",
     DEMO_SEEDED: "Demo seeds",
+    MINUTES_TO_REVIEWED_REQUEST: "Minutes to reviewed request",
+    FOLLOWUP_MISSED: "Follow-ups missed",
+    HANDOFF_REOPENED: "Handoffs reopened",
 }
 
 
