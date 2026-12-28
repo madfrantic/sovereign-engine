@@ -159,7 +159,7 @@ def test_case_id_rejects_path_traversal():
 
 
 # ---------------------------------------------------------------------------
-# 5. Guardrails & UI Render (Demo Case A -> Case B switching)
+# 5. Guardrails & UI Render (card hidden in hosted demo)
 # ---------------------------------------------------------------------------
 
 def test_guardrails_forbidden_copy_absent():
@@ -171,7 +171,7 @@ def test_guardrails_forbidden_copy_absent():
             assert forbidden not in text, f"Forbidden phrase {forbidden!r} found in {rel}"
 
 
-def test_app_render_demo_case_switching_isolated(monkeypatch, tmp_path):
+def test_app_render_demo_hides_readiness_card(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "TRACKER_DB_PATH", str(tmp_path / "tracker.db"))
     monkeypatch.setattr(config, "USAGE_METRICS_DB_PATH", str(tmp_path / "usage.db"))
     monkeypatch.setenv("SOVEREIGN_ENGINE_DEMO_MODE", "1")
@@ -182,19 +182,11 @@ def test_app_render_demo_case_switching_isolated(monkeypatch, tmp_path):
     app.run()
     assert not app.exception
 
-    # Case A is selected by default in demo mode
-    assert app.selectbox(key="readiness_case_id").value == "case_a"
-    markdown_a = "\n".join(m.value for m in app.markdown)
-    assert "Whitepages" in markdown_a
-    assert "Intelius" not in markdown_a
-
-    # Switch to Case B -> Case A's brokers disappear
-    app.selectbox(key="readiness_case_id").set_value("case_b").run()
-    assert not app.exception
-    markdown_b = "\n".join(m.value for m in app.markdown)
-    assert "Peoplefinder" in markdown_b
-    assert "Whitepages" not in markdown_b
-    assert "Beenverified" not in markdown_b
+    # Hosted visitors never see the synthetic case picker or its card
+    assert "readiness_case_id" not in [box.key for box in app.selectbox]
+    markdown = "\n".join(m.value for m in app.markdown)
+    assert "Exposure Readiness" not in markdown
+    assert "Whitepages" not in markdown
 
     # Verify zero PII in usage_metrics
     counts = usage_metrics.get_counts(str(tmp_path / "usage.db"))

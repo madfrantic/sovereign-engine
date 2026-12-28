@@ -415,7 +415,8 @@ theme.masthead(
 # MODE: Identity Profile
 # ---------------------------------------------------------------------------
 if mode == "👤 Identity Profile":
-    readiness_card_component.render()
+    if not runtime_mode.is_demo_mode():
+        readiness_card_component.render()
     dashboard_component.render()
 
 elif mode == "🔍 Intelligence Dossier":
