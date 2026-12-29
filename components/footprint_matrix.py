@@ -138,7 +138,7 @@ def _render_ledger() -> None:
     )
     overdue = sum(1 for record in campaigns if record.get("is_overdue"))
     if overdue:
-        st.markdown(f":red[**{overdue} campaign(s) past the statutory deadline.**]")
+        st.markdown(f"**{overdue} campaign(s) past the statutory deadline.**")
 
 
 def render() -> None:

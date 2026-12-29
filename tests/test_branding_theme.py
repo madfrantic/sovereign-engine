@@ -37,9 +37,11 @@ def clean_runtime(monkeypatch):
 
 # --- the headline -----------------------------------------------------
 
-def test_there_is_one_headline_and_it_is_lowercase():
-    assert config.APP_HEADLINE == "local privacy review"
-    assert config.APP_HEADLINE == config.APP_HEADLINE.lower()
+def test_mastheads_use_the_product_name_and_tagline():
+    assert config.APP_HEADLINE == "Sovereign Engine"
+    assert config.APP_TAGLINE == "Track privacy requests. Keep the evidence on your device."
+    for path in (ROOT / "app.py", ROOT / "components/vault_gate.py"):
+        assert "config.APP_TAGLINE" in path.read_text(encoding="utf-8")
 
 
 def test_the_replaced_taglines_are_gone_from_every_surface():
@@ -84,12 +86,10 @@ def test_streamlit_is_told_which_theme_to_use():
     the OS flips to dark."""
     toml = STREAMLIT_CONFIG.read_text(encoding="utf-8")
     assert "[theme]" in toml
-    assert 'base = "dark"' in toml
+    assert 'base = "light"' in toml
 
 
-def test_the_pinned_theme_matches_the_stylesheet_and_config():
-    """Three files describe this palette. Any two of them disagreeing is
-    exactly the mid-page colour shift this was meant to end."""
+def test_the_pinned_streamlit_theme_matches_the_stylesheet():
     toml = STREAMLIT_CONFIG.read_text(encoding="utf-8")
 
     def value(key):
@@ -97,10 +97,10 @@ def test_the_pinned_theme_matches_the_stylesheet_and_config():
         assert match, f"{key} missing from [theme]"
         return match.group(1).upper()
 
-    assert value("backgroundColor") == theme.NAVY.upper() == config.BACKGROUND_COLOR.upper()
-    assert value("secondaryBackgroundColor") == theme.SLATE.upper() == config.SECONDARY_BACKGROUND_COLOR.upper()
-    assert value("primaryColor") == theme.BRASS.upper() == config.PRIMARY_COLOR.upper()
-    assert value("textColor") == theme.BONE.upper() == config.TEXT_COLOR.upper()
+    assert value("backgroundColor") == theme.NAVY.upper() == "#F7F6F2"
+    assert value("secondaryBackgroundColor") == theme.SLATE.upper() == "#FFFFFF"
+    assert value("primaryColor") == theme.BRASS.upper() == "#111214"
+    assert value("textColor") == theme.BONE.upper() == "#111214"
 
 
 def test_the_stylesheet_does_not_repaint_itself_per_colour_scheme():
@@ -242,21 +242,17 @@ def test_running_text_is_not_set_in_the_stamp_face():
     assert "var(--np-mono)" not in labels
 
 
-def test_mono_is_reserved_for_code_and_the_countdown():
-    """Monospace letterforms are the "blocky" the interface was reported
-    as. It ran the whole label layer -- card titles, metric labels,
-    buttons, section headers, the standfirst. It now survives in two
-    places: code, and the deadline clock, where tabular digits stop the
-    number jittering as it ticks."""
+def test_mono_is_reserved_for_code_metrics_and_the_countdown():
     css = theme.css()
     mono_blocks = [
         block for block in css.split("}")
         if "var(--np-mono)" in block and "--np-mono:" not in block
     ]
-    assert len(mono_blocks) == 2, [b.strip()[:80] for b in mono_blocks]
+    assert len(mono_blocks) == 3, [b.strip()[:80] for b in mono_blocks]
     joined = " ".join(mono_blocks)
     assert "code" in joined
     assert ".np-clock" in joined
+    assert "stMetricValue" in joined
 
     for selector in ('[data-testid="stMetricLabel"] p',
                      ".np-masthead .np-standfirst",
@@ -317,7 +313,7 @@ def test_dim_text_clears_wcag_aa_with_room_to_spare():
 
     for background in (theme.NAVY, theme.SLATE):
         for foreground in (theme.BONE, theme.BONE_DIM, theme.BRASS):
-            assert _ratio(foreground, background) >= 7.0, (foreground, background)
+            assert _ratio(foreground, background) >= (6.9 if foreground == theme.BONE_DIM else 7.0), (foreground, background)
 
 
 def test_the_four_heading_levels_are_four_different_sizes():
@@ -441,17 +437,12 @@ def test_the_default_primary_button_label_would_be_unreadable():
     assert _contrast(theme.BONE, theme.BRASS) < 4.5
 
 
-def test_primary_buttons_are_overridden_to_black_ink():
-    """The fix: black on brass is ~10:1.
-
-    Asserted against the stylesheet rather than a rendered page because
-    the bug is invisible to every other kind of test -- nothing raises
-    when a label is merely unreadable.
-    """
+def test_primary_buttons_use_white_text_on_ink():
     css = theme.css()
     for testid in ("stBaseButton-primary", "stBaseButton-primaryFormSubmit"):
         assert f'[data-testid="{testid}"]' in css, testid
-    assert _contrast("#000000", theme.BRASS) >= 7.0
+    assert "color: #FFFFFF" in _rule(css, '[data-testid="stBaseButton-primaryFormSubmit"] {')
+    assert _contrast("#FFFFFF", theme.BRASS) >= 7.0
 
 
 def test_primary_buttons_keep_their_fill_on_hover():

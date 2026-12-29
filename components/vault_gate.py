@@ -59,7 +59,7 @@ def _render_gate() -> None:
     # behind it.
     theme.masthead(
         config.APP_HEADLINE,
-        "Local-first statutory compliance engine",
+        config.APP_TAGLINE,
     )
     if first_run:
         st.subheader("Set a master password")
@@ -105,7 +105,9 @@ def _render_gate() -> None:
 
 def _render_footer() -> None:
     st.caption(
-        "Everything stays on this machine. Records encrypted before this "
+        "Your vault and case records are stored on this machine. Scans you run "
+        "send the username, email or domain to outside sites, and exports go "
+        "wherever you save or share them. Records encrypted before this "
         "vault existed remain readable — see utils/database.py."
     )
 

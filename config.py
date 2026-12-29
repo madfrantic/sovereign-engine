@@ -5,8 +5,8 @@ Configuration for Sovereign Engine.
 # Application settings
 APP_TITLE = "Sovereign Engine"
 
-APP_HEADLINE = "local privacy review"
-APP_TAGLINE = APP_HEADLINE
+APP_HEADLINE = APP_TITLE
+APP_TAGLINE = "Track privacy requests. Keep the evidence on your device."
 APP_ICON = "🛡️"  # fallback emoji, kept for any spot the real logo doesn't fit
 APP_LOGO_PATH = "assets/sovereign_engine.png"
 

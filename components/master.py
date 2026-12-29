@@ -494,21 +494,21 @@ def render(brokers_df):
         net_col, device_col, session_col = st.columns(3)
         with net_col:
             st.markdown("#### 📡 Network")
-            st.markdown(f"**Public IP Address**  \n<div style='font-size: 1.25rem; font-weight: 600; color: #D4AF37; font-family: var(--np-mono); margin-bottom: 0.4rem;'>{tele['client_ip']}</div>", unsafe_allow_html=True)
-            st.markdown(f"**Reverse DNS Host**  \n<div style='font-size: 1.0rem; color: #E8E2D4; font-family: var(--np-mono); margin-bottom: 0.4rem;'>{tele['reverse_dns']}</div>", unsafe_allow_html=True)
-            st.markdown(f"**Inferred Location**  \n<div style='font-size: 1.0rem; color: #E8E2D4; font-family: var(--np-mono);'>{tele['geo_info']}</div>", unsafe_allow_html=True)
+            st.markdown(f"**Public IP Address**  \n<div style='font-size: 1.25rem; font-weight: 600; color: #111214; font-family: var(--np-mono); margin-bottom: 0.4rem;'>{tele['client_ip']}</div>", unsafe_allow_html=True)
+            st.markdown(f"**Reverse DNS Host**  \n<div style='font-size: 1.0rem; color: #111214; font-family: var(--np-mono); margin-bottom: 0.4rem;'>{tele['reverse_dns']}</div>", unsafe_allow_html=True)
+            st.markdown(f"**Inferred Location**  \n<div style='font-size: 1.0rem; color: #111214; font-family: var(--np-mono);'>{tele['geo_info']}</div>", unsafe_allow_html=True)
             if tele["network_note"]:
                 st.caption(tele["network_note"])
         with device_col:
             st.markdown("#### 💻 Device")
-            st.markdown(f"**Operating System**  \n<div style='font-size: 1.25rem; font-weight: 600; color: #D4AF37; font-family: var(--np-mono); margin-bottom: 0.4rem;'>{tele['os_family']}</div>", unsafe_allow_html=True)
-            st.markdown(f"**Browser Engine**  \n<div style='font-size: 1.0rem; color: #E8E2D4; font-family: var(--np-mono); margin-bottom: 0.4rem;'>{tele['browser_engine']}</div>", unsafe_allow_html=True)
-            st.markdown(f"**User Agent String**  \n<div style='font-size: 0.9rem; color: #B4BDCA; font-family: var(--np-mono); word-break: break-all;'>{tele['user_agent']}</div>", unsafe_allow_html=True)
+            st.markdown(f"**Operating System**  \n<div style='font-size: 1.25rem; font-weight: 600; color: #111214; font-family: var(--np-mono); margin-bottom: 0.4rem;'>{tele['os_family']}</div>", unsafe_allow_html=True)
+            st.markdown(f"**Browser Engine**  \n<div style='font-size: 1.0rem; color: #111214; font-family: var(--np-mono); margin-bottom: 0.4rem;'>{tele['browser_engine']}</div>", unsafe_allow_html=True)
+            st.markdown(f"**User Agent String**  \n<div style='font-size: 0.9rem; color: #52555A; font-family: var(--np-mono); word-break: break-all;'>{tele['user_agent']}</div>", unsafe_allow_html=True)
         with session_col:
             st.markdown("#### 🛡️ Session")
             st.markdown(f"**Privacy Signal (DNT/GPC)**  \n<div style='font-size: 1.2rem; font-weight: 600; font-family: var(--np-mono); margin-bottom: 0.4rem;'>{tele['dnt_status']}</div>", unsafe_allow_html=True)
-            st.markdown(f"**Accepted Languages**  \n<div style='font-size: 1.0rem; color: #E8E2D4; font-family: var(--np-mono); margin-bottom: 0.4rem;'>{tele['accept_lang']}</div>", unsafe_allow_html=True)
-            st.markdown(f"**Referrer Origin**  \n<div style='font-size: 1.0rem; color: #E8E2D4; font-family: var(--np-mono);'>{tele['referrer']}</div>", unsafe_allow_html=True)
+            st.markdown(f"**Accepted Languages**  \n<div style='font-size: 1.0rem; color: #111214; font-family: var(--np-mono); margin-bottom: 0.4rem;'>{tele['accept_lang']}</div>", unsafe_allow_html=True)
+            st.markdown(f"**Referrer Origin**  \n<div style='font-size: 1.0rem; color: #111214; font-family: var(--np-mono);'>{tele['referrer']}</div>", unsafe_allow_html=True)
 
         with st.expander("How this is collected", icon=":material/info:"):
             vec_net, vec_hw, vec_session = st.columns(3)

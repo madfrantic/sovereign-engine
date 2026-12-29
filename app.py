@@ -400,14 +400,9 @@ with st.sidebar.expander("📈 Usage", expanded=False):
 # ---------------------------------------------------------------------------
 # Masthead
 # ---------------------------------------------------------------------------
-# One headline, drawn once, above whichever tool is selected. It replaced
-# two competing lines that named the product differently in the two places
-# it was read -- the deck's "Take yourself off the market." and the
-# footer's "They chase. You enforce." Lowercase is deliberate; see
-# config.APP_HEADLINE.
 theme.masthead(
     config.APP_HEADLINE,
-    "Local-first statutory compliance engine",
+    config.APP_TAGLINE,
 )
 
 

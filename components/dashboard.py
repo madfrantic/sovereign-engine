@@ -159,7 +159,12 @@ def render():
             "a real client's information here."
         )
     else:
-        st.caption("Entries are encrypted at rest in the local SQLite vault on this machine.")
+        st.caption(
+            "Saved on this machine. **Encrypted:** name, email, phone, city, state "
+            "and ZIP codes. **Not encrypted:** birth year, related people and their "
+            "shared details, listing URLs, discovered accounts, notes, evidence files "
+            "and exports. Use full-disk encryption."
+        )
     _seed_profile_fields()
     _normalize_state()
 
@@ -242,7 +247,7 @@ def render():
             )
         else:
             submitted = st.form_submit_button(
-                "🚀 Execute Master Recon", type="primary",
+                "Execute Master Recon", type="primary",
                 use_container_width=True, key="save_master_recon",
             )
         if submitted:

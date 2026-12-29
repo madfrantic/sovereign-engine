@@ -175,6 +175,11 @@ def render(brokers_df):
                 st.session_state.listed_confirmed[selected_broker] = True
                 exposure_store.record_check(runtime_mode.db_path(), f"broker:{selected_broker}", "Found exposure")
 
+        label = "Verified" if confirmed_listed else "Unverified"
+        st.markdown(
+            f'<span class="ledger-status ledger-{label.lower()}">{label}</span>',
+            unsafe_allow_html=True,
+        )
         if not confirmed_listed:
             st.info("Check the box above once you've confirmed you're listed to generate the letter.")
         else:
