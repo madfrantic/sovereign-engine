@@ -235,6 +235,7 @@ def test_public_first_visit_uses_isolated_demo(monkeypatch, tmp_path, signal):
     visits = [_run(monkeypatch, tmp_path, demo=False, unlock=False) for _ in range(2)]
     for visit in visits:
         assert not visit.exception
+        assert not any("Usage" in panel.label for panel in visit.sidebar.expander)
         assert not any("password" in field.label.lower() for field in visit.text_input)
         assert any("Load presentation demo" in button.label for button in visit.button)
     assert visits[0].session_state["session_db_path"] != visits[1].session_state["session_db_path"]

@@ -388,15 +388,6 @@ if _audit_requests:
             width="stretch",
         )
 
-# Feature-usage figures for the showcase. Collapsed by default so it isn't
-# competing for attention during a walkthrough. These are event counts only
-# -- see utils/usage_metrics.py for why nothing a user typed can appear here.
-with st.sidebar.expander("📈 Usage", expanded=False):
-    for _label, _count in usage_metrics.summary(config.USAGE_METRICS_DB_PATH):
-        st.markdown(f"{_label} &nbsp;**{_count}**", unsafe_allow_html=True)
-    st.caption("Feature counts only — no entered values are recorded.")
-
-
 # ---------------------------------------------------------------------------
 # Masthead
 # ---------------------------------------------------------------------------
