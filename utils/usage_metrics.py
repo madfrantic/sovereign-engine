@@ -31,6 +31,7 @@ from pathlib import Path
 # The complete vocabulary. record_event() rejects anything absent from this
 # tuple, so adding telemetry is a deliberate edit here rather than something
 # that can happen accidentally at a call site.
+PUBLIC_VISIT = "public_visit"
 SESSION_STARTED = "session_started"
 PROFILE_SAVED = "profile_saved"
 FOOTPRINT_SCAN_RUN = "footprint_scan_run"
@@ -46,6 +47,7 @@ FOLLOWUP_MISSED = "followup_missed"
 HANDOFF_REOPENED = "handoff_reopened"
 
 EVENTS = (
+    PUBLIC_VISIT,
     SESSION_STARTED,
     PROFILE_SAVED,
     FOOTPRINT_SCAN_RUN,
@@ -64,6 +66,7 @@ EVENTS = (
 # Human-facing labels for the metrics panel, kept next to the names they
 # describe so a new event can't be added without one.
 LABELS = {
+    PUBLIC_VISIT: "Public sessions excluding identified owner sessions",
     SESSION_STARTED: "Sessions",
     PROFILE_SAVED: "Profiles saved",
     FOOTPRINT_SCAN_RUN: "Footprint scans",

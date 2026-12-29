@@ -199,3 +199,19 @@ def test_the_admin_page_stays_in_the_registry_so_it_is_not_orphaned():
     test in test_app_render.py."""
     linked = {path for _, links in nav.MPA_SECTIONS for path, _, _ in links}
     assert "pages/11_Admin.py" in linked
+
+
+def test_hosted_owner_sees_visits_only_after_unlock(monkeypatch, tmp_path, configured):
+    import usage_metrics
+
+    path = str(tmp_path / "visits.db")
+    monkeypatch.setattr(config, "USAGE_METRICS_DB_PATH", path)
+    monkeypatch.setenv("SOVEREIGN_ENGINE_DEMO_MODE", "1")
+    usage_metrics.record_event(path, usage_metrics.PUBLIC_VISIT)
+    app = AppTest.from_file(ADMIN_PAGE, default_timeout=60).run()
+    assert not app.exception
+    assert not any(m.label == "Public visits" for m in app.metric)
+    _admin_key_input(app).set_value(GOOD_KEY).run()
+    _unlock_console(app).click().run()
+    assert not app.exception
+    assert next(m.value for m in app.metric if m.label == "Public visits") == "1"

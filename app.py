@@ -36,7 +36,7 @@ from components import readiness_card as readiness_card_component
 from components import master as master_component
 from components import campaign_timeline as campaign_timeline_component
 from components import footprint as footprint_component
-from components import nav
+from components import nav, visit_counter
 from components import theme
 
 st.session_state.setdefault('nav_mode', 'Vault')
@@ -80,6 +80,7 @@ theme.inject()
 # rest of the session. Runs before anything reads the runtime, so no
 # widget renders against one shape and then re-renders against the other.
 runtime_mode.apply_startup_default()
+visit_counter.record()
 
 
 # ---------------------------------------------------------------------------

@@ -16,7 +16,7 @@ opened its URL directly or refreshed on it.
 """
 from components import page_shell
 
-page_shell.setup("Owner console", icon="🗄️")
+page_shell.setup("Owner console", icon="🗄️", public_page=False)
 
 import streamlit as st
 

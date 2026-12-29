@@ -24,12 +24,12 @@ for _path in (ROOT_DIR, UTILS_DIR):
 import config  # noqa: E402
 import debug_view  # noqa: E402
 import runtime_mode  # noqa: E402
-from components import nav  # noqa: E402
+from components import nav, visit_counter  # noqa: E402
 from components import theme  # noqa: E402
 from components import vault_gate  # noqa: E402
 
 
-def setup(title: str, icon: str = "🛡️") -> str:
+def setup(title: str, icon: str = "🛡️", *, public_page: bool = True) -> str:
     """Configure the page, enforce the vault gate, and return the db path.
 
     Calls st.stop() when the vault is locked, so anything after this line
@@ -52,6 +52,7 @@ def setup(title: str, icon: str = "🛡️") -> str:
     # sidebar named the engine section after the desktop console while the
     # main app called it Sovereign Agent -- the same session, two names.
     runtime_mode.apply_startup_default()
+    visit_counter.record(public_page=public_page)
     if not vault_gate.require_unlock():
         st.stop()
     # After the gate, matching app.py: a locked session gets the password
