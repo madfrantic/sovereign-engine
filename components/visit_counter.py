@@ -4,7 +4,7 @@ import streamlit as st
 import admin_auth
 import config
 import runtime_mode
-import usage_metrics
+from utils import usage_metrics
 
 
 def record(*, public_page=True):

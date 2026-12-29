@@ -31,7 +31,7 @@ import database
 import discovered_accounts
 import exposure_store
 import runtime_mode
-import usage_metrics
+from utils import usage_metrics
 from tracker import get_all_requests
 
 from components import theme
