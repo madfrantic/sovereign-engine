@@ -45,3 +45,19 @@ def test_encryption_claims_identify_scope():
 def test_terms_notice_address():
     notice_lines = [line for line in read(TERMS).splitlines() if "notice address" in line.lower()]
     assert any("244 5th Ave #C273, New York, NY 10001" in line for line in notice_lines)
+
+
+def test_site_works_as_a_web_root():
+    site = (ROOT / "site").resolve()
+    for link in re.findall(r'(?:href|src)="([^"#]+)"', read("site/index.html")):
+        if not re.match(r"https?://", link):
+            target = (site / link).resolve()
+            assert target.is_relative_to(site) and target.is_file(), link
+    # The site ships its own copy of the deck, so keep the two in step.
+    deck = "Sovereign_Engine_Deck.pdf"
+    assert (site / deck).read_bytes() == (ROOT / "docs/deck" / deck).read_bytes()
+
+
+def test_published_docs_have_no_domain_placeholders():
+    for path in ("docs/QUICKSTART.md", "docs/PRIVACY_NOTE.md"):
+        assert "[PRODUCT DOMAIN]" not in read(path), path

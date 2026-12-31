@@ -62,4 +62,4 @@ Stop the app first. To back up, copy the whole `data/` folder **and** the `.env`
 | A scan is slow or blocked | Wait, then check by hand. Blocked does not mean "not listed" |
 | You want to check the install | Run `python -m pytest -q`. Expect no failures; a few tests may be skipped |
 
-When reporting a bug, include the steps, the error and your version (`git rev-parse --short HEAD`). **Never include real personal information.** Contact: **support@[PRODUCT DOMAIN]**
+When reporting a bug, include the steps, the error and your version (`git rev-parse --short HEAD`). **Never include real personal information.** Report it in the pilot repository's [issue tracker](https://github.com/madfrantic/sovereign-engine/issues).

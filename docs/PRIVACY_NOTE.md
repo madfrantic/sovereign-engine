@@ -48,4 +48,4 @@ This check relies on your judgment. The software does not independently prove th
 - Deleting a Vault profile removes its encrypted fields. Recorded scans and removals are kept.
 - To remove everything, delete the install folder, your exports and any backups. Ordinary deletion may leave recoverable traces on a disk, which is another reason to use full-disk encryption.
 
-Questions: **privacy@[PRODUCT DOMAIN]**
+Questions: *no privacy contact address has been set up yet. Add one before publishing this note.*
