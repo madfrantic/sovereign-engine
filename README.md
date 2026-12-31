@@ -10,13 +10,23 @@ Use Python 3.12. From the repository root run
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-cp -n .env.example .env
-python -m streamlit run app.py
+chmod 700 data
+python -m streamlit run app.py --server.address=127.0.0.1
 ```
 
-Set the secrets described in the environment template before using real records. John Cuentas monitors the fellowship inbox. Use sender display name John Cuentas for borisruski7@gmail.com. Override it through `SOVEREIGN_ENGINE_OPERATOR_CONTACT` in the environment. Run the suite with `python -m pytest -q`. The release baseline is 1,040 passed, 0 failed, 3 skipped.
+New users should follow the [quickstart](docs/QUICKSTART.md). A local install needs no `.env` setup: you choose a master password at first launch, and the app creates any key it needs. Use `.env.example` only for Docker or optional settings, and set `API_KEY` only when running the API with key protection. Read the [privacy note](docs/PRIVACY_NOTE.md) before using real records, because encryption covers selected fields only.
+
+To identify the operator in outbound API requests, set `SOVEREIGN_ENGINE_OPERATOR_CONTACT` in `.env`. Leave it blank to send none. Run the suite with `python -m pytest -q`. The release baseline is 1,075 passed, 0 failed, 3 skipped.
 
 Use `./sovereign-engine --agent-stats` to read local ledger counts.
+
+## Local case review
+
+When local case vaults exist at `data/cases/<case_id>/vault.db`, choose **Active Case Vault** in the Streamlit sidebar after unlocking. The installation workspace still opens the original shared database. Selecting a case routes the local tracker, review queue and evidence folder to that case. Changing the selection discards unsaved session data and cached downloads. Existing installation records are never migrated automatically. The installation password remains shared. This selector does not control separate CLI or API processes.
+
+Verify each broker separately in Data Broker Deletion. Supply its listing URL if available, confirm the match yourself (a URL alone does not count) and review the generated text. The audit ZIP uses the latest reviewed letter for each logged broker in this browser session. Save the ZIP before switching cases or closing the session. Re-review letters after returning. The summary identifies brokers without evidence in `blocked_unverified_brokers`. Field totals count named fields once per broker. Unknown counts are listed separately.
+
+Use **Playbook & Tool Radar** locally to save workflow outcomes. The installation-wide ledger accepts catalog brokers and predefined methods, outcomes and blocker codes. Free-text notes are disabled. Existing ledger entries are unchanged.
 
 ## Files and workflows
 

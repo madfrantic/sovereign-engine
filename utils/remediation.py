@@ -146,16 +146,18 @@ def render_platform_demand(exposure: dict, profile: dict, contact: dict,
 
 def _payload(*, exposure_type, name, handle, url, confidence, band, contact,
              channel, subject, body, template, jurisdiction, evidence,
-             notes="", last_verified="") -> dict:
+             notes="", last_verified="", listing_verified=True) -> dict:
     signed_off = template in SIGNED_OFF_TEMPLATES
     # channel["ready"] is False for CHANNEL_NONE and for
     # CHANNEL_VULNERABILITY_BOUNTY -- privacy_contacts surfaces a resolved
     # bug-bounty contact so the user can see something was found, but it is
     # never a channel this pipeline treats as sendable.
     channel_ready = channel.get("ready", channel["channel"] != privacy_contacts.CHANNEL_NONE)
-    ready_to_send = signed_off and channel_ready
+    ready_to_send = signed_off and channel_ready and listing_verified
 
     reasons = []
+    if not listing_verified:
+        reasons.append("listing not confirmed by a person")
     if not signed_off:
         reasons.append("template awaiting human sign-off (see docs/SAFETY_BOUNDARIES.md HVZ)")
     if channel["channel"] == privacy_contacts.CHANNEL_NONE:
@@ -187,8 +189,8 @@ def _payload(*, exposure_type, name, handle, url, confidence, band, contact,
         "response_window_days": jurisdiction.response_window_days,
         "response_due": deadline_for(jurisdiction),
         "requires_human_signoff": not signed_off,
-        # Deliverable only when a human has approved the text *and* there is
-        # a real privacy channel to send it to. Either missing makes this a draft.
+        # Deliverable only when a human has approved the text, confirmed any
+        # broker listing, *and* there is a real privacy channel to send it to.
         "ready_to_send": ready_to_send,
         "blocked_reason": "; ".join(reasons),
         "notes": notes,
@@ -267,8 +269,11 @@ def plan_broker_demands(broker_rows: list, profile: dict, *,
         record_url = (row.get("record_urls") or [""])[0]
         from readiness_store import BLIND_BLAST_MESSAGE, listing_is_verified
 
-        staff_verified_match = bool(row.get("staff_verified_match"))
-        if listing_is_verified(record_url, staff_verified_match):
+        staff_verified_match = row.get("staff_verified_match") is True
+        listing_verified = listing_is_verified(record_url, staff_verified_match)
+        subject = f"{jurisdiction.label} deletion request"
+        if listing_verified:
+            subject += f" — {profile.get('name', '')}"
             body = letter_compiler.compile_demand_letter(
                 row.get("broker", ""), profile, record_url=record_url,
                 template_type=template, current_date=current_date,
@@ -285,7 +290,8 @@ def plan_broker_demands(broker_rows: list, profile: dict, *,
             band=band,
             contact=contact,
             channel=channel,
-            subject=f"{jurisdiction.label} deletion request — {profile.get('name', '')}",
+            subject=subject,
+            listing_verified=listing_verified,
             body=body,
             template=template,
             jurisdiction=jurisdiction,

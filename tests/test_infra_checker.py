@@ -392,6 +392,7 @@ class FakeSession:
         return self._response
 
 
+@pytest.mark.usefixtures("public_test_dns")
 def test_lookup_registration_parses_rdap():
     import json
     session = FakeSession(FakeResponse(200, json.dumps(RDAP_PAYLOAD).encode()))
@@ -401,6 +402,7 @@ def test_lookup_registration_parses_rdap():
     assert session.requests == [ic.RDAP_BOOTSTRAP + "example.com"]
 
 
+@pytest.mark.usefixtures("public_test_dns")
 def test_lookup_registration_404_is_absent():
     session = FakeSession(FakeResponse(404))
     result = asyncio.run(ic.lookup_registration(session, "nope.example"))
@@ -408,6 +410,7 @@ def test_lookup_registration_404_is_absent():
     assert "not registered" in result["reason"]
 
 
+@pytest.mark.usefixtures("public_test_dns")
 def test_lookup_registration_falls_back_to_whois(monkeypatch):
     record = types.SimpleNamespace(
         domain_name="example.com", registrar="Fallback Registrar", org="",
@@ -422,6 +425,7 @@ def test_lookup_registration_falls_back_to_whois(monkeypatch):
     assert result["registrar"] == "Fallback Registrar"
 
 
+@pytest.mark.usefixtures("public_test_dns")
 def test_lookup_registration_unknown_when_everything_fails(monkeypatch):
     monkeypatch.setattr(ic, "_whois", None)
     session = FakeSession(error=RuntimeError("rdap down"))
@@ -430,6 +434,7 @@ def test_lookup_registration_unknown_when_everything_fails(monkeypatch):
     assert result["abuse_emails"] == []
 
 
+@pytest.mark.usefixtures("public_test_dns")
 def test_lookup_registration_skips_ip_literals():
     session = FakeSession()
     result = asyncio.run(ic.lookup_registration(session, "93.184.216.34"))

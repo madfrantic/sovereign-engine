@@ -38,6 +38,7 @@ all 600 candidate sites would mean 600 RDAP queries and 600 TLS handshakes
 to learn about hosts that turned out to hold nothing.
 """
 import asyncio
+import hmac
 import os
 import sys
 import uuid
@@ -210,7 +211,10 @@ async def require_api_key(request: Request, call_next):
     key = configured_api_key()
     if key and request.url.path not in _API_KEY_EXEMPT_PATHS:
         provided = request.headers.get("X-API-Key", "")
-        if provided != key:
+        # Bytes, because compare_digest raises on non-ASCII str. Starlette decodes
+        # headers as latin-1, so this recovers exactly what the client sent.
+        if not hmac.compare_digest(provided.encode("latin-1"),
+                                   key.encode("utf-8", "surrogateescape")):
             return JSONResponse(
                 {"detail": "Invalid or missing API key"},
                 status_code=401,
@@ -230,7 +234,10 @@ def _reap_jobs(jobs: dict) -> None:
         if job.get("_created", 0) < cutoff and job["status"] in (STATUS_DONE, STATUS_FAILED):
             jobs.pop(job_id, None)
     while len(jobs) > MAX_JOBS:
-        oldest = min(jobs, key=lambda k: jobs[k].get("_created", 0))
+        evictable = [k for k, v in jobs.items() if v.get("status") != STATUS_RUNNING]
+        if not evictable:
+            break
+        oldest = min(evictable, key=lambda k: jobs[k].get("_created", 0))
         jobs.pop(oldest, None)
 
 
@@ -372,12 +379,11 @@ async def _run_job(job_id: str, request: ScanRequest) -> None:
         job["error"] = "cancelled"
         raise
     except HTTPException as exc:
-        job["status"], job["error"] = STATUS_FAILED, str(exc.detail)
-    except Exception as exc:  # noqa: BLE001
+        _log.warning("Scan job %s failed with HTTP %s: %s", job_id, exc.status_code, exc.detail)
+        job["status"], job["error"] = STATUS_FAILED, f"Scan failed (HTTP {exc.status_code})."
+    except Exception:  # noqa: BLE001
         _log.exception("Scan job %s failed", job_id)
-        # The message, not the traceback: a scan failure can carry the
-        # handle and the URL that broke it, and this string is user-facing.
-        job["status"], job["error"] = STATUS_FAILED, f"{type(exc).__name__}: {exc}"
+        job["status"], job["error"] = STATUS_FAILED, "Scan failed due to an internal error."
 
 
 # ------------------------------------------------------------------- routes
@@ -418,9 +424,10 @@ async def sites(refresh: bool = Query(False, description="Reload local site defi
             registry, status = await asyncio.to_thread(
                 site_registry.ensure_registry, str(ROOT_DIR / "data"), True)
             app.state.registry, app.state.registry_status = registry, status
-        except Exception as exc:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
+            _log.exception("Site registry refresh failed")
             raise HTTPException(status_code=502,
-                                detail=f"registry refresh failed: {exc}") from exc
+                                detail="registry refresh failed") from None
 
     registry = getattr(app.state, "registry", {}) or {}
     entries = registry.get("sites", [])
@@ -690,7 +697,11 @@ async def review_items() -> dict:
     the API returns: those say a step needs a person, and this is the list of
     the ones still waiting for one.
     """
-    queue_db = current_review_queue_db()
+    try:
+        queue_db = current_review_queue_db()
+    except ValueError as exc:
+        _log.warning("Review queue unavailable: %s", exc)
+        raise HTTPException(status_code=503, detail="review queue unavailable") from None
     items = review_queue.pending_items(queue_db)
     return {
         "pending": items,
@@ -710,7 +721,12 @@ async def resolve_review_item(
     the whole bug this queue was ported to fix; see utils/review_queue.py.
     """
     try:
-        changed = review_queue.resolve_item(current_review_queue_db(), item_id, outcome)
+        queue_db = current_review_queue_db()
+    except ValueError as exc:
+        _log.warning("Review queue unavailable: %s", exc)
+        raise HTTPException(status_code=503, detail="review queue unavailable") from None
+    try:
+        changed = review_queue.resolve_item(queue_db, item_id, outcome)
     except ValueError as exc:
         raise HTTPException(status_code=404 if "No review item" in str(exc)
                             else 422, detail=str(exc)) from exc
@@ -718,5 +734,5 @@ async def resolve_review_item(
         "item_id": item_id,
         "outcome": outcome,
         "changed": changed,
-        "stats": review_queue.stats(current_review_queue_db()),
+        "stats": review_queue.stats(queue_db),
     }

@@ -18,9 +18,10 @@ import runtime_mode
 import usage_metrics
 import database
 from letter_compiler import compile_demand_letter
-from readiness_store import BLIND_BLAST_MESSAGE, listing_is_verified
+from readiness_store import listing_is_verified
 from mailto_builder import build_mailto_link, mailto_length, is_mailto_safe
 from tracker import add_request
+from hashlib import sha256
 from validators import is_valid_url
 import profile_state
 import jurisdiction_router
@@ -105,23 +106,47 @@ def render(brokers_df):
         if info_cols[1].button("Edit profile", icon="✏️", width="stretch"):
             st.session_state.pending_nav = "👤 Identity Profile"
             st.rerun()
-        record_url = st.text_input(
-            "Record URL",
-            value=st.session_state.record_url,
-            placeholder="https://broker.com/record/...",
-            help="The specific listing page for you on this broker's site -- captured automatically by Auto-search on the Master Dashboard, or pasted in manually.",
+
+    evidence = st.session_state.setdefault("broker_evidence", {})
+    identity = sha256(repr((user_name, user_email, user_location)).encode()).hexdigest()
+
+    def invalidate(broker):
+        st.session_state.pop("audit_zip", None)
+        st.session_state.get("broker_evidence", {}).pop(broker, None)
+
+    def listing(broker):
+        url_key = f"url_{identity}_{broker}"
+        captured = profile_state.captured_record_url(st.session_state, broker)
+        if captured is not None and url_key not in st.session_state:
+            st.session_state[url_key] = captured
+        url = st.text_input(f"Record URL for {broker}", key=url_key,
+                            on_change=invalidate, args=(broker,)).strip()
+        if captured is not None and url != captured:
+            # Keep a correction (or a cleared box) when the user leaves and returns.
+            profile_state.remember_record_url(st.session_state, broker, url)
+        checked = st.checkbox(f"Staff verified an active listing match for {broker}",
+                              on_change=invalidate, args=(broker,),
+                              key=f"verified_{identity}_{broker}_{sha256(url.encode()).hexdigest()}")
+        if url and not is_valid_url(url):
+            st.warning("Enter a valid listing URL.")
+        if broker in evidence and (url != evidence[broker]["url"] or not checked):
+            del evidence[broker]
+            st.session_state.pop("audit_zip", None)
+        verified = checked and listing_is_verified(url, True)
+        label = "Verified" if verified else "Unverified"
+        st.markdown(
+            f'<span class="ledger-status ledger-{label.lower()}">{label}</span>',
+            unsafe_allow_html=True,
         )
-    st.session_state.record_url = record_url
+        return url, verified
 
-    if record_url and not is_valid_url(record_url):
-        st.warning("Record URL should start with http:// or https://")
-
-    staff_verified_match = st.checkbox(
-        "Staff verified an active listing match",
-        value=False,
-        help="Use only after a human confirmed the broker currently holds this client's listing.",
-    )
-    ready = listing_is_verified(record_url if is_valid_url(record_url or "") else "", staff_verified_match)
+    def remember(broker, url, text):
+        item = dict(url=url, verified=True, reviewed_text=text)
+        if evidence.get(broker) != item:
+            evidence[broker] = item
+            st.session_state.listed_confirmed[broker] = True
+            exposure_store.record_check(runtime_mode.db_path(), f"broker:{broker}", "Found exposure")
+            st.session_state.pop("audit_zip", None)
 
     if brokers_df.empty:
         st.error("Unable to load broker data. Check data/brokers.csv.")
@@ -138,10 +163,7 @@ def render(brokers_df):
     # letter is compiled in step 3.
     st.subheader("🎯 Step 1: Target selection")
 
-    if not ready:
-        st.info(BLIND_BLAST_MESSAGE)
-
-    elif not batch_mode:
+    if not batch_mode:
         broker_options = brokers_df["broker_name"].tolist()
         selected_broker = st.selectbox("Select target data broker", broker_options)
         broker_info = brokers_df[brokers_df["broker_name"] == selected_broker].iloc[0]
@@ -155,26 +177,9 @@ def render(brokers_df):
         search_url = broker_info["search_url"]
         st.markdown("##### 🔍 Confirm you're actually listed")
 
-        if st.session_state.listed_confirmed.get(selected_broker, False):
-            st.success(f"✅ Already confirmed on the Intelligence Dossier that you're listed on {selected_broker}.")
-            confirmed_listed = True
-        else:
-            st.caption(
-                "Search the broker's site for your own name before sending a deletion demand — "
-                "don't ask them to delete a record you haven't confirmed exists."
-            )
-            if search_url:
-                st.link_button(f"Search {selected_broker}", search_url)
-            else:
-                st.caption(f"No search link on file for {selected_broker} yet — search their site manually.")
-            confirmed_listed = st.checkbox(
-                f"I searched {selected_broker} and found a listing with my information",
-                key=f"confirmed_{selected_broker}",
-            )
-            if confirmed_listed:
-                st.session_state.listed_confirmed[selected_broker] = True
-                exposure_store.record_check(runtime_mode.db_path(), f"broker:{selected_broker}", "Found exposure")
-
+        if search_url:
+            st.link_button(f"Search {selected_broker}", search_url)
+        record_url, confirmed_listed = listing(selected_broker)
         if not confirmed_listed:
             st.info("Check the box above once you've confirmed you're listed to generate the letter.")
         else:
@@ -186,7 +191,7 @@ def render(brokers_df):
 
             rendered_letter = _render_letter(
                 selected_broker, user_name, user_location, user_email, record_url, template_type,
-                staff_verified_match=staff_verified_match,
+                staff_verified_match=True,
             )
 
             st.markdown("##### 📄 Generated demand letter")
@@ -199,12 +204,13 @@ def render(brokers_df):
 
             reviewed = st.checkbox(
                 "🔎 I have reviewed this letter and confirm it's accurate before sending or logging it",
-                key=f"reviewed_{selected_broker}_{template_type}",
+                key=f"reviewed_{selected_broker}_{template_type}_{sha256(rendered_letter.encode()).hexdigest()}",
             )
             if not reviewed:
                 st.info("Review the letter above and check the box to unlock sending, downloading, and logging.")
                 return
 
+            remember(selected_broker, record_url, rendered_letter)
             # Record exactly which template this broker's letter was confirmed
             # under, so the audit-trail ZIP archives this same letter rather
             # than re-routing at export time and possibly picking a different
@@ -214,7 +220,7 @@ def render(brokers_df):
                 broker_jurisdiction[selected_broker] = template_type
                 st.session_state.pop("audit_zip", None)
 
-            st.markdown("##### 🚀 Send, download, track")
+            st.markdown("##### Send, download, track")
 
             col_a, col_b, col_c = st.columns(3)
 
@@ -273,27 +279,16 @@ def render(brokers_df):
                 "Search each broker's site for your own name before including it in the batch — "
                 "don't ask a broker to delete a record you haven't confirmed exists."
             )
-            confirmed_brokers = []
+            confirmed_brokers = {}
             for broker_name in selected_brokers:
-                broker_info = brokers_df[brokers_df["broker_name"] == broker_name].iloc[0]
-                search_url = broker_info["search_url"]
-                row_cols = st.columns([3, 2, 3])
-                row_cols[0].markdown(f"**{broker_name}**")
-
-                if st.session_state.listed_confirmed.get(broker_name, False):
-                    row_cols[1].caption("—")
-                    row_cols[2].caption("✅ Confirmed on the Intelligence Dossier")
-                    confirmed_brokers.append(broker_name)
-                    continue
-
+                search_url = brokers_df.loc[brokers_df["broker_name"] == broker_name, "search_url"].iloc[0]
                 if search_url:
-                    row_cols[1].link_button("Search", search_url, key=f"batch_search_{broker_name}")
+                    st.link_button(f"Search {broker_name}", search_url, key=f"batch_search_{broker_name}")
                 else:
-                    row_cols[1].caption("No search link on file")
-                if row_cols[2].checkbox("Confirmed listed", key=f"batch_confirmed_{broker_name}"):
-                    confirmed_brokers.append(broker_name)
-                    st.session_state.listed_confirmed[broker_name] = True
-                    exposure_store.record_check(runtime_mode.db_path(), f"broker:{broker_name}", "Found exposure")
+                    st.caption(f"No search link on file for {broker_name}")
+                url, verified = listing(broker_name)
+                if verified:
+                    confirmed_brokers[broker_name] = url
 
             if not confirmed_brokers:
                 st.info("Check off at least one broker above once you've confirmed you're listed there.")
@@ -307,8 +302,8 @@ def render(brokers_df):
                 letters = {}
                 for broker_name in confirmed_brokers:
                     letters[broker_name] = _render_letter(
-                        broker_name, user_name, user_location, user_email, record_url, template_type,
-                        staff_verified_match=staff_verified_match,
+                        broker_name, user_name, user_location, user_email, confirmed_brokers[broker_name], template_type,
+                        staff_verified_match=True,
                     )
 
                 with st.expander(f"Preview ({len(letters)} letters)", expanded=True):
@@ -319,12 +314,14 @@ def render(brokers_df):
                 reviewed = st.checkbox(
                     f"🔎 I have reviewed all {len(letters)} letters above and confirm they're accurate "
                     "before downloading or logging them",
-                    key=f"reviewed_batch_{template_type}",
+                    key=f"reviewed_batch_{template_type}_{sha256(repr(letters).encode()).hexdigest()}",
                 )
                 if not reviewed:
                     st.info("Expand the preview above and check the box to unlock the ZIP download and tracker logging.")
                     return
 
+                for broker, text in letters.items():
+                    remember(broker, confirmed_brokers[broker], text)
                 broker_jurisdiction = st.session_state.setdefault("broker_jurisdiction", {})
                 if any(broker_jurisdiction.get(b) != template_type for b in confirmed_brokers):
                     for broker_name in confirmed_brokers:

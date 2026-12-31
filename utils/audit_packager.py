@@ -193,6 +193,14 @@ def build_summary(requests, discovered, exposure_checks, generated_at=None,
         d for d in discovered
         if d.get("verification_status") == da.VERIFIED_CONFIRMED
     ]
+    from readiness_store import parse_exposed_fields, format_scope_label
+    fields = {}
+    for request in requests:
+        broker = request.get("broker_name")
+        if broker:
+            fields.setdefault(broker, set()).update(parse_exposed_fields(request.get("exposed_fields")))
+    total_fields = sum(map(len, fields.values()))
+    unknown = sum(not names for names in fields.values())
     open_requests = [r for r in requests if r.get("status") != "Complete"]
     return {
         "generated_at": _iso(generated_at),
@@ -208,15 +216,9 @@ def build_summary(requests, discovered, exposure_checks, generated_at=None,
             "requests_overdue": sum(1 for r in requests if r.get("is_overdue")),
             "accounts_discovered": len(discovered),
             "accounts_verified": len(verified),
-            "distinct_brokers": len({
-                r.get("broker_name") for r in requests if r.get("broker_name")
-            }),
-            "exposed_fields": sum(
-                len(r.get("exposed_fields") or [])
-                if isinstance(r.get("exposed_fields"), (list, tuple))
-                else (1 if r.get("broker_name") else 0)
-                for r in requests
-            ),
+            "distinct_brokers": len(fields),
+            "exposed_fields": total_fields,
+            "unknown_field_counts": unknown,
         },
         "deletion_requests": [
             {
@@ -248,15 +250,7 @@ def build_summary(requests, discovered, exposure_checks, generated_at=None,
         "osint_findings": osint_findings or {},
         "relational_entities": (target_profile or {}).get("relational_entities") or [],
         "relational_disassociation_clause": relational_disassociation_clause(target_profile or {}),
-        "scope_label": __import__("readiness_store").format_scope_label(
-            len({r.get("broker_name") for r in requests if r.get("broker_name")}),
-            sum(
-                len(r.get("exposed_fields") or [])
-                if isinstance(r.get("exposed_fields"), (list, tuple))
-                else (1 if r.get("broker_name") else 0)
-                for r in requests
-            ),
-        ),
+        "scope_label": format_scope_label(len(fields), total_fields, unknown),
         "scope_limits": {
             "in_scope": "People-search and public-record broker drafts plus 45-day follow-up tracking.",
             "out_of_scope": (
@@ -311,7 +305,7 @@ def build_readme(default_window: int, generated_at=None, template_types=None) ->
 def build_audit_package(requests, discovered, exposure_checks, target_profile,
                         record_url=None, default_window: int = 45,
                         generated_at=None, osint_findings=None,
-                        broker_template_types=None) -> bytes:
+                        broker_template_types=None, broker_evidence=None) -> bytes:
     """Assemble the full archive and return its bytes.
 
     One letter is compiled per distinct broker in `requests`. Brokers are
@@ -353,13 +347,16 @@ def build_audit_package(requests, discovered, exposure_checks, target_profile,
     used_template_types = set()
     from readiness_store import listing_is_verified
 
-    staff_verified_match = bool((target_profile or {}).get("staff_verified_match"))
-    can_draft = listing_is_verified(record_url, staff_verified_match)
+    brokers = {r.get("broker_name") for r in requests if r.get("broker_name")}
+    evidence = broker_evidence or {}
     for request in requests:
         broker = request.get("broker_name")
         if not broker or broker in letters or broker in blocked_brokers:
             continue
-        if not can_draft:
+        item = evidence.get(broker, {})
+        url = item.get("url", record_url if len(brokers) == 1 else None)
+        staff_verified_match = item.get("verified") is True
+        if not listing_is_verified(url, staff_verified_match):
             blocked_brokers.append(broker)
             continue
         template_type = (
@@ -367,8 +364,8 @@ def build_audit_package(requests, discovered, exposure_checks, target_profile,
             or jurisdiction_router.route_template(target_profile)
         )
         used_template_types.add(template_type)
-        letters[broker] = compile_demand_letter(
-            broker, target_profile, record_url=record_url, template_type=template_type,
+        letters[broker] = item.get("reviewed_text") or compile_demand_letter(
+            broker, target_profile, record_url=url, template_type=template_type,
             staff_verified_match=staff_verified_match,
         )
 

@@ -1,8 +1,6 @@
 """Vault — profiles and the PII they are searched on.
 
-chino's VaultTab. Values are encrypted through database._encrypt before
-they reach SQLite; nothing on this page writes a plaintext value to disk
-or to the log.
+Identity field values are encrypted. The profile name is stored in plaintext.
 """
 from components import page_shell
 
@@ -15,7 +13,9 @@ from broker_agent_models import PIIField
 
 st.title("🔐 Vault")
 st.caption("Identity profiles the agent searches brokers on behalf of. "
-           "Encrypted at rest under your master password.")
+           "**Encrypted under your master password:** the identity fields below. "
+           "**Not encrypted:** the profile name, scan and removal records, listing "
+           "URLs, notes, evidence files and exports. Use full-disk encryption.")
 
 FIELD_TYPES = [
     ("first_name", "First name"),
@@ -43,7 +43,8 @@ with left:
         st.caption("None yet.")
 
     with st.form("new_profile", clear_on_submit=True):
-        new_name = st.text_input("New profile name")
+        new_name = st.text_input(
+            "New profile name", help="Stored unencrypted. Use a nickname or case number.")
         if st.form_submit_button("Create", type="primary"):
             if new_name.strip():
                 broker_ledger.create_profile(db_path, new_name.strip())

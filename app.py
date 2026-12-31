@@ -29,18 +29,18 @@ import broker_ledger
 import agent_scheduler
 import debug_view
 
-from components import vault_gate
+from components import vault_gate, case_picker
 from components import letters as letters_component
 from components import dashboard as dashboard_component
 from components import readiness_card as readiness_card_component
 from components import master as master_component
 from components import campaign_timeline as campaign_timeline_component
 from components import footprint as footprint_component
-from components import nav
+from components import nav, visit_counter
 from components import theme
 
 st.session_state.setdefault('nav_mode', 'Vault')
-database.init_db(runtime_mode.db_path())
+
 
 # One session counter per browser session rather than per script run --
 # Streamlit reruns the whole file on every widget interaction, so counting
@@ -80,6 +80,7 @@ theme.inject()
 # rest of the session. Runs before anything reads the runtime, so no
 # widget renders against one shape and then re-renders against the other.
 runtime_mode.apply_startup_default()
+visit_counter.record()
 
 
 # ---------------------------------------------------------------------------
@@ -91,6 +92,9 @@ runtime_mode.apply_startup_default()
 # form. Demo mode is exempt -- see components/vault_gate.py.
 if not vault_gate.require_unlock():
     st.stop()
+
+case_picker.render()
+database.init_db(runtime_mode.db_path())
 
 
 # ---------------------------------------------------------------------------
@@ -116,7 +120,7 @@ def _start_agent_engine(db_path: str, review_db_path: str):
     return agent_scheduler.build_scheduler(db_path, review_db_path)
 
 
-if not runtime_mode.is_demo_mode() and config.AGENT_SCHEDULER_ENABLED:
+if not runtime_mode.is_demo_mode() and not runtime_mode.active_case() and config.AGENT_SCHEDULER_ENABLED:
     broker_ledger.init_ledger(runtime_mode.db_path())
     agent_engine = _start_agent_engine(
         runtime_mode.db_path(), runtime_mode.review_queue_path())
@@ -133,7 +137,6 @@ profile_state.ensure_profile(st.session_state, None)  # Pass None to start with 
 profile_state.sync_profile(st.session_state, profile_state.get_profile(st.session_state))
 
 for key, default in {
-    "record_url": "",
     "listed_confirmed": {},
     "pending_nav": None,
     "profile_saved_auto_scan": False,
@@ -257,7 +260,7 @@ pres_enabled = st.sidebar.toggle(
 if pres_enabled and not st.session_state.presentation_mode:
     presentation_mode.populate_demo_profile(st.session_state)
     st.session_state.presentation_mode = True
-    st.toast("🎭 Presentation mode enabled with demo profile", icon="✨")
+    st.toast("Presentation mode enabled with demo profile")
     st.rerun()
 elif not pres_enabled and st.session_state.presentation_mode:
     st.session_state.presentation_mode = False
@@ -332,7 +335,7 @@ if runtime_mode.is_demo_mode():
             "handle": "",
             "domain": "",
         })
-        st.session_state.record_url = demo_data.DEMO_RECORD_URL
+        profile_state.remember_record_url(st.session_state, "Spokeo", demo_data.DEMO_RECORD_URL)
         st.session_state.demo_loaded = True
         usage_metrics.record_event(config.USAGE_METRICS_DB_PATH, usage_metrics.DEMO_SEEDED)
         st.toast(
@@ -346,6 +349,12 @@ if runtime_mode.is_demo_mode():
 # disk. Built on demand rather than every rerun -- it compiles a letter per
 # broker, which is wasted work on every unrelated widget interaction.
 _audit_requests = get_all_requests(runtime_mode.db_path())
+_identity = (runtime_mode.db_path(), st.session_state.user_name, st.session_state.user_email,
+             st.session_state.user_location)
+if st.session_state.get("_draft_identity") != _identity:
+    for key in ("audit_zip", "broker_evidence", "broker_jurisdiction"):
+        st.session_state.pop(key, None)
+    st.session_state["_draft_identity"] = _identity
 if _audit_requests:
     if st.sidebar.button("📦 Download Complete Audit Trail (.ZIP)", width="stretch",
                          help="Bundle demands, deadlines and verification logs into one archive."):
@@ -366,7 +375,7 @@ if _audit_requests:
                 "country": _routing_profile["country"],
                 "relational_entities": (database.get_latest_target_profile(runtime_mode.db_path()) or {}).get("relational_entities", []),
             },
-            record_url=st.session_state.record_url,
+            broker_evidence=st.session_state.get("broker_evidence", {}),
             default_window=config.CCPA_RESPONSE_WINDOW_DAYS,
             osint_findings=(
                 st.session_state.get("osint_findings")
@@ -388,23 +397,9 @@ if _audit_requests:
             width="stretch",
         )
 
-# Feature-usage figures for the showcase. Collapsed by default so it isn't
-# competing for attention during a walkthrough. These are event counts only
-# -- see utils/usage_metrics.py for why nothing a user typed can appear here.
-with st.sidebar.expander("📈 Usage", expanded=False):
-    for _label, _count in usage_metrics.summary(config.USAGE_METRICS_DB_PATH):
-        st.markdown(f"{_label} &nbsp;**{_count}**", unsafe_allow_html=True)
-    st.caption("Feature counts only — no entered values are recorded.")
-
-
 # ---------------------------------------------------------------------------
 # Masthead
 # ---------------------------------------------------------------------------
-# One headline, drawn once, above whichever tool is selected. It replaced
-# two competing lines that named the product differently in the two places
-# it was read -- the deck's "Take yourself off the market." and the
-# footer's "They chase. You enforce." Lowercase is deliberate; see
-# config.APP_HEADLINE.
 theme.masthead(
     config.APP_HEADLINE,
     config.APP_TAGLINE,
@@ -415,7 +410,8 @@ theme.masthead(
 # MODE: Identity Profile
 # ---------------------------------------------------------------------------
 if mode == "👤 Identity Profile":
-    readiness_card_component.render()
+    if runtime_mode.active_case():
+        readiness_card_component.render(case_id=runtime_mode.active_case())
     dashboard_component.render()
 
 elif mode == "🔍 Intelligence Dossier":
@@ -866,7 +862,7 @@ elif mode == "📬 Opt-Out Tracker":
             cols[1].markdown(f"Sent: {r['date_sent']}")
             deadline_label = f"Due: {r['deadline']}"
             if r["is_overdue"]:
-                cols[2].markdown(f":red[🚨 Overdue ({deadline_label})]")
+                cols[2].markdown(f"**Overdue ({deadline_label})**")
             else:
                 cols[2].markdown(f"{deadline_label} ({r['days_remaining']}d left)")
 

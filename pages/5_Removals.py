@@ -126,7 +126,11 @@ else:
                 width="stretch", icon="🔎")
 
             if not item["eligible"]:
-                st.caption(f":orange[Not escalatable — {item['blocked_reason']}]")
+                st.markdown(
+                    '<span class="ledger-status ledger-unverified">Blocked</span>',
+                    unsafe_allow_html=True,
+                )
+                st.caption(f"Not escalatable — {item['blocked_reason']}")
                 continue
 
             st.code(item["record_url"], language=None)

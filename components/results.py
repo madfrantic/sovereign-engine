@@ -487,7 +487,7 @@ def render(brokers_df, show_title=True):
             # Auto-search drives a headed Chrome via Playwright, which has no
             # display to launch into inside a container. Rather than let it
             # fail mid-demo, narrate what the local build does.
-            if row_cols[1].button("🤖 Auto-search", key=f"autosearch_{broker_name}"):
+            if row_cols[1].button("Auto-search", key=f"autosearch_{broker_name}"):
                 st.session_state[f"demo_autosearch_{broker_name}"] = True
             if st.session_state.get(f"demo_autosearch_{broker_name}"):
                 with st.container(border=True):
@@ -504,20 +504,28 @@ Nothing is automated here on the hosted demo — no browser is launched and no
 request leaves this server."""
                     )
         elif is_automated:
-            if row_cols[1].button("🤖 Auto-search", key=f"autosearch_{broker_name}"):
+            if row_cols[1].button("Auto-search", key=f"autosearch_{broker_name}"):
                 with st.spinner(
                     f"Chrome is open and searching {broker_name} — review the results there, "
                     "then close that window to continue."
                 ):
-                    result = spokeo_automation.run_search_and_wait(name, location)
+                    result = spokeo_automation.run_search_and_wait(
+                        name, location,
+                        # Shown while Chrome is still open, when it is useful.
+                        on_manual_search=lambda: st.warning(
+                            f"Couldn't find {broker_name}'s search box, so nothing was searched for you. "
+                            "Search by hand in the open Chrome window, click into your listing, "
+                            "then close the window."
+                        ),
+                    )
                 if result["outcome"] == "timed_out":
                     wait_minutes = spokeo_automation.MAX_WAIT_SECONDS // 60
                     st.warning(f"Closed the {broker_name} window automatically after {wait_minutes} minutes of inactivity.")
                 if result["record_url"]:
-                    st.session_state.record_url = result["record_url"]
+                    profile_state.remember_record_url(st.session_state, broker_name, result["record_url"])
                     st.success(
-                        f"Captured the record URL you clicked into on {broker_name} — "
-                        "it's now prefilled on the Letters page."
+                        f"Captured the last page you opened on {broker_name} — "
+                        "it's now prefilled on the Letters page. Check that it is your listing."
                     )
         elif broker["search_url"]:
             broker_domain = domain_from_url(broker["search_url"])

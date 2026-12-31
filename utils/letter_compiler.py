@@ -82,8 +82,8 @@ def compile_demand_letter(broker_name: str, target_profile: dict,
     """Render one broker's demand letter.
 
     target_profile carries the identity block the letter is personalized
-    with: name, location, email. A verified listing URL, or an explicit
-    staff_verified_match flag, is required so the clinic does not draft a
+    with: name, location, email. An explicit staff_verified_match=True is
+    required, with or without a listing URL, so the clinic does not draft a
     blind opt-out that would send client PII to a broker that may not
     hold the record.
 

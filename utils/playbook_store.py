@@ -5,6 +5,7 @@ emails, phone numbers, SSNs, and street-address patterns before any write.
 """
 from __future__ import annotations
 
+import csv
 import json
 import re
 from collections import Counter, defaultdict
@@ -56,6 +57,15 @@ def reject_pii(entry: dict) -> None:
                 raise ValueError(f"playbook entry rejected: {label} pattern")
 
 
+METHODS = ("manual_email_draft", "manual_form", "playwright_locator")
+
+
+def broker_slugs():
+    with (Path(config._ROOT) / config.BROKERS_CSV_PATH).open(encoding="utf-8-sig") as source:
+        return sorted({re.sub(r"[^a-z0-9]+", "_", row["broker_name"].lower()).strip("_")
+                       for row in csv.DictReader(source) if row.get("broker_name")})
+
+
 def _normalize_entry(entry: dict) -> dict:
     outcome = str(entry.get("outcome") or "").strip().upper()
     blocker = str(entry.get("blocker_code") or "NONE").strip().upper()
@@ -64,7 +74,7 @@ def _normalize_entry(entry: dict) -> dict:
     if blocker not in VALID_BLOCKERS:
         raise ValueError(f"blocker_code must be one of {sorted(VALID_BLOCKERS)}")
     cleaned = {
-        "ts": entry.get("ts") or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "broker_slug": str(entry.get("broker_slug") or "").strip(),
         "method_or_tool": str(entry.get("method_or_tool") or "").strip(),
         "outcome": outcome,
@@ -75,6 +85,10 @@ def _normalize_entry(entry: dict) -> dict:
     if not cleaned["broker_slug"] or not cleaned["method_or_tool"]:
         raise ValueError("broker_slug and method_or_tool are required")
     reject_pii(cleaned)
+    if cleaned["note"] or cleaned["broker_slug"] not in broker_slugs() or cleaned["method_or_tool"] not in METHODS:
+        raise ValueError("Use catalog brokers and predefined methods only. Free text is disabled.")
+    if not re.fullmatch(r"(?:[a-f0-9]{7,40})?", cleaned["app_commit"]):
+        raise ValueError("Invalid commit")
     return cleaned
 
 

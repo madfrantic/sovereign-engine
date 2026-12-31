@@ -39,10 +39,8 @@ The file is gitignored for that reason. `reason` is not free text -- it comes
 from REASONS, so the *why* of a queued item can never become a dumping
 ground, the same constraint utils/usage_metrics.py puts on event names.
 """
-import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from pathlib import Path
 
 # Why automation stopped. A closed vocabulary; add_item() rejects anything
 # else, so this column stays aggregatable and free of typed-in text.
@@ -91,12 +89,7 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-@contextmanager
-def _connect(db_path: str):
-    """One place that opens, creates, and always closes the connection."""
-    Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path, timeout=10)
-    conn.row_factory = sqlite3.Row
+def _init_schema(conn) -> None:
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS review_items (
@@ -120,11 +113,16 @@ def _connect(db_path: str):
     for column in ("current_url", "screenshot_path"):
         if column not in existing:
             conn.execute(f"ALTER TABLE review_items ADD COLUMN {column} TEXT")
-    try:
+
+
+@contextmanager
+def _connect(db_path: str):
+    """One place that opens, creates or migrates, and always closes the connection."""
+    import database
+
+    with database.connect_store(db_path, "review_items", {"current_url", "screenshot_path"}, _init_schema) as conn:
         yield conn
         conn.commit()
-    finally:
-        conn.close()
 
 
 def _row_to_dict(row) -> dict:

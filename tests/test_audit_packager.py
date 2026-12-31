@@ -60,13 +60,16 @@ DISCOVERED = [
     },
 ]
 
+EVIDENCE = {"Spokeo": {"url": "https://x.test/1", "verified": True},
+            "MyLife": {"url": "https://y.test/2", "verified": True}}
+
 EXPOSURE = {"email_breach": {"value": "Found exposure", "checked_at": "2026-08-19"}}
 
 
 @pytest.fixture
 def archive():
     payload = build_audit_package(REQUESTS, DISCOVERED, EXPOSURE, PROFILE,
-                                  record_url="https://x.test/1")
+                                  broker_evidence=EVIDENCE)
     return zipfile.ZipFile(io.BytesIO(payload))
 
 
@@ -156,6 +159,11 @@ def test_empty_campaign_still_produces_valid_archive():
 
 
 def test_request_without_record_url_does_not_get_a_letter():
+    url_only = build_audit_package(
+        REQUESTS, DISCOVERED, EXPOSURE, PROFILE,
+        broker_evidence={"Spokeo": {"url": "https://x.test/1"}})
+    with zipfile.ZipFile(io.BytesIO(url_only)) as zf:
+        assert not any(n.startswith(f"{DEMANDS_DIR}/") for n in zf.namelist())
     payload = build_audit_package(REQUESTS, DISCOVERED, EXPOSURE, PROFILE, record_url=None)
     with zipfile.ZipFile(io.BytesIO(payload)) as zf:
         letters = [n for n in zf.namelist() if n.startswith(f"{DEMANDS_DIR}/")]
@@ -175,7 +183,7 @@ def test_package_writes_nothing_to_disk(tmp_path, monkeypatch):
 
 
 def _letter_for(profile, **kwargs):
-    kwargs.setdefault("record_url", "https://x.test/1")
+    kwargs.setdefault("broker_evidence", EVIDENCE)
     payload = build_audit_package(REQUESTS, DISCOVERED, EXPOSURE, profile, **kwargs)
     with zipfile.ZipFile(io.BytesIO(payload)) as zf:
         return zf.read(f"{DEMANDS_DIR}/spokeo_demand.txt").decode("utf-8")
@@ -230,7 +238,7 @@ def test_broker_without_recorded_template_falls_back_to_auto_routing():
 
 
 def _readme_for(profile, **kwargs):
-    kwargs.setdefault("record_url", "https://x.test/1")
+    kwargs.setdefault("broker_evidence", EVIDENCE)
     payload = build_audit_package(REQUESTS, DISCOVERED, EXPOSURE, profile, **kwargs)
     with zipfile.ZipFile(io.BytesIO(payload)) as zf:
         return zf.read(README_NAME).decode("utf-8")
@@ -293,7 +301,7 @@ def test_readme_orders_blocks_by_router_precedence_not_broker_order():
 def test_summary_lists_the_statutes_present_in_the_batch():
     payload = build_audit_package(REQUESTS, DISCOVERED, EXPOSURE,
                                   {**PROFILE, "state": "NY", "country": "US"},
-                                  record_url="https://x.test/1")
+                                  broker_evidence=EVIDENCE)
     with zipfile.ZipFile(io.BytesIO(payload)) as zf:
         summary = json.loads(zf.read(SUMMARY_NAME))
     assert any("380" in s for s in summary["statutes"])
@@ -303,3 +311,12 @@ def test_build_readme_defaults_to_ccpa_when_no_template_types_given():
     """Archives produced before jurisdiction routing existed were CCPA-only."""
     readme = build_readme(45).decode("utf-8")
     assert "1798.105" in readme
+
+
+def test_evidence_is_per_broker_and_preserves_reviewed_text():
+    payload = build_audit_package(REQUESTS, [], {}, PROFILE, record_url="https://shared.test/1",
+                                  broker_evidence={"Spokeo": {"verified": True, "reviewed_text": "Reviewed A"}})
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        assert archive.read(f"{DEMANDS_DIR}/spokeo_demand.txt") == b"Reviewed A"
+        assert f"{DEMANDS_DIR}/mylife_demand.txt" not in archive.namelist()
+        assert json.loads(archive.read(SUMMARY_NAME))["blocked_unverified_brokers"] == ["MyLife"]

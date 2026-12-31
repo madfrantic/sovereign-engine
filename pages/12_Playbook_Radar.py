@@ -36,6 +36,19 @@ st.dataframe(
     width="stretch",
 )
 
+brokers = playbook_store.broker_slugs()
+if brokers:
+    with st.form("record_outcome"):
+        st.subheader("Record a workflow outcome")
+        broker = st.selectbox("Broker", brokers)
+        method = st.selectbox("Method", playbook_store.METHODS)
+        outcome = st.selectbox("Outcome", sorted(playbook_store.VALID_OUTCOMES))
+        blocker = st.selectbox("Blocker", ["NONE", *sorted(playbook_store.VALID_BLOCKERS - {"NONE"})])
+        if st.form_submit_button("Save outcome"):
+            playbook_store.append_playbook_entry(dict(
+                broker_slug=broker, method_or_tool=method, outcome=outcome, blocker_code=blocker))
+            st.success("Outcome saved.")
+
 st.subheader("Playbook summary")
 summary = playbook_store.summarize_playbook()
 st.metric("Logged outcomes", summary["entries"])

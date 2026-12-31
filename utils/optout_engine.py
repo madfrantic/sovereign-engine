@@ -76,18 +76,24 @@ class ExampleBrokerAutomator(BaseBrokerAutomator):
     
     def run(self, page) -> Dict[str, Any]:
         try:
+            try:
+                from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+            except ImportError:
+                PlaywrightTimeoutError = TimeoutError
+
             _log.info("Navigating to %s", self.OPTOUT_URL)
             page.goto(self.OPTOUT_URL, wait_until="networkidle")
             
             # Step 1: Agree to terms if there's a popup
             try:
                 page.get_by_text("I Agree").click(timeout=3000)
-            except (TimeoutError, AttributeError):
+            except (PlaywrightTimeoutError, TimeoutError, AttributeError):
                 # No popup found or element not located; proceed to form fill
                 pass
                 
             # Step 2: Fill out the opt-out form
             _log.info("Filling out target data...")
+            page.wait_for_selector("input[name='firstName']", timeout=5000)
             page.fill("input[name='firstName']", self.target.get("first_name", ""))
             page.fill("input[name='lastName']", self.target.get("last_name", ""))
             page.fill("input[name='email']", self.proxy_email)

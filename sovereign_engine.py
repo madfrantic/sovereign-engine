@@ -16,6 +16,16 @@ import infra_checker
 import site_registry
 
 
+def _positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"invalid integer value: {value!r}") from exc
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("must be >= 1")
+    return parsed
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sovereign-engine", description="Review public exposure for an authorized subject or inspect local broker-agent activity.")
     target = parser.add_mutually_exclusive_group(required=True)
@@ -30,7 +40,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--email", default="", help="Optional email identity seed.")
     parser.add_argument("--name", default="", help="Optional name identity seed.")
     parser.add_argument("--output", type=Path, help="Write JSON to this file instead of stdout.")
-    parser.add_argument("--max-sites", type=int, default=100)
+    parser.add_argument("--max-sites", type=_positive_int, default=100,
+                        help="Maximum number of sites to probe (must be >= 1).")
     return parser
 
 
@@ -64,12 +75,17 @@ async def run(args: argparse.Namespace) -> dict:
 
 def main() -> int:
     args = build_parser().parse_args()
-    payload = asyncio.run(run(args))
-    rendered = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
-    if args.output:
-        args.output.write_text(rendered + "\n", encoding="utf-8")
-    else:
-        print(rendered)
+    try:
+        payload = asyncio.run(run(args))
+        rendered = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(rendered + "\n", encoding="utf-8")
+        else:
+            print(rendered)
+    except Exception as exc:  # noqa: BLE001
+        print(json.dumps({"error": f"{type(exc).__name__}: {exc}"}), file=sys.stderr)
+        return 1
     return 0
 
 

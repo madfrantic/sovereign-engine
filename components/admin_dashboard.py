@@ -31,7 +31,7 @@ import database
 import discovered_accounts
 import exposure_store
 import runtime_mode
-import usage_metrics
+from utils import usage_metrics
 from tracker import get_all_requests
 
 from components import theme
@@ -135,6 +135,14 @@ def render() -> None:
         )
 
     if runtime_mode.is_demo_mode():
+        visits = usage_metrics.get_counts(config.USAGE_METRICS_DB_PATH).get(usage_metrics.PUBLIC_VISIT, 0)
+        st.metric("Public visits", visits)
+        st.caption(
+            "Counts browser sessions since tracking began on this server. Open /Admin first "
+            "and unlock it before browsing to exclude your visit. Signing in later in the "
+            "same session also removes it. Anonymous visits, including your own, can’t be "
+            "distinguished from other visitors. Hosting storage resets clear the total."
+        )
         st.info(
             "Demo mode: this session reads a throwaway per-visitor database, "
             "so what follows is that session's synthetic data, not the real "

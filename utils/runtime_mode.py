@@ -234,11 +234,27 @@ def new_session_db_path() -> str:
     return str(Path(tempfile.gettempdir()) / name)
 
 
+def active_case():
+    state = _session_state()
+    return state.get("_active_case") if state is not None and not is_demo_mode() else None
+
+
+def _local_path(default, filename):
+    case = active_case()
+    if not case:
+        return default
+    import readiness_store
+    root = readiness_store.case_dir(case)
+    if root.is_symlink() or not (root / "vault.db").is_file() or (root / filename).is_symlink():
+        raise ValueError("Case storage unavailable")
+    return str(root / filename)
+
+
 def db_path() -> str:
     """The SQLite file every store should read and write for this
     request.
 
-    Local mode returns the single durable database. All four of config's
+    Local mode uses the selected vault or installation database. All four of config's
     *_DB_PATH names point at that same file by design (tracker, exposure,
     profile and discovered accounts are tables, not separate databases),
     so one accessor covers every call site.
@@ -251,7 +267,7 @@ def db_path() -> str:
     server path.
     """
     if not is_demo_mode():
-        return config.TRACKER_DB_PATH
+        return _local_path(config.TRACKER_DB_PATH, "vault.db")
 
     state = _session_state()
     if state is not None:
@@ -287,7 +303,7 @@ def review_queue_path() -> str:
     visitors cannot read each other's CAPTCHA notes.
     """
     if not is_demo_mode():
-        return config.REVIEW_QUEUE_DB_PATH
+        return _local_path(config.REVIEW_QUEUE_DB_PATH, "review_queue.db")
     return str(Path(tempfile.gettempdir()) / f"{_session_store_stem()}_review.db")
 
 
@@ -298,7 +314,7 @@ def evidence_dir() -> str:
     beside the session database so screenshots cannot leak across visitors.
     """
     if not is_demo_mode():
-        return config.EVIDENCE_DIR
+        return _local_path(config.EVIDENCE_DIR, "evidence")
     return str(Path(tempfile.gettempdir()) / f"{_session_store_stem()}_evidence")
 
 
@@ -420,8 +436,9 @@ def get_capabilities_matrix() -> dict:
                 "Email notification checks",
             ],
             "ℹ️ Notes": [
-                "All data kept in the local SQLite vault on this machine",
-                "Nothing uploaded or shared",
+                "Vault and case records are stored on this machine",
+                "Scans you run send the username, email or domain to outside sites",
+                "Exports are created only when you ask, and go where you save or share them",
                 "Can handle 700+ concurrent requests",
                 "Supports desktop browser automation",
             ],

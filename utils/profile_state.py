@@ -86,3 +86,18 @@ def sync_profile(state, values):
 def get_profile(state):
     """Return the canonical profile for read-only downstream consumers."""
     return ensure_profile(state)
+
+
+def _record_url_key(state, broker):
+    profile = get_profile(state)
+    return (profile["full_name"], profile["city"], profile["state"], broker)
+
+
+def remember_record_url(state, broker, url):
+    """Keep a listing URL for this person and broker, never for anyone else."""
+    state.setdefault("captured_record_urls", {})[_record_url_key(state, broker)] = url
+
+
+def captured_record_url(state, broker):
+    """The remembered listing URL for this person and broker, or None."""
+    return state.get("captured_record_urls", {}).get(_record_url_key(state, broker))
