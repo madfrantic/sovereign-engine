@@ -10,20 +10,13 @@ overdue status so a user can see at a glance what still needs a follow-up.
 Backed by a local SQLite file — no server, no account, nothing leaves the
 user's machine.
 """
-import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timedelta
-from pathlib import Path
 
 STATUS_OPTIONS = ["Sent", "Awaiting Response", "Complete", "Non-Compliant"]
 
 
-@contextmanager
-def _connect(db_path: str):
-    """One place that opens, migrates, and always closes the connection."""
-    Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path, timeout=10)
-    conn.row_factory = sqlite3.Row
+def _init_schema(conn) -> None:
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS requests (
@@ -46,11 +39,15 @@ def _connect(db_path: str):
         conn.execute(
             "UPDATE requests SET status_updated_at = date_sent WHERE status_updated_at IS NULL"
         )
-    conn.commit()
-    try:
+
+
+@contextmanager
+def _connect(db_path: str):
+    """One place that opens, creates or migrates, and always closes the connection."""
+    import database
+
+    with database.connect_store(db_path, "requests", {"status_updated_at"}, _init_schema) as conn:
         yield conn
-    finally:
-        conn.close()
 
 
 def add_request(db_path: str, broker_name: str, channel: str,

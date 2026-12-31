@@ -126,6 +126,7 @@ class TestFacialRecognition:
         )
         assert result["available"] is False
 
+    @pytest.mark.usefixtures("public_test_dns")
     def test_suggest_verification_avatar_fetch_fails(self):
         """When the avatar can't be fetched, degrade gracefully."""
         import requests
@@ -138,6 +139,7 @@ class TestFacialRecognition:
             assert result["available"] is False
             assert "fetch" in result["error"].lower()
 
+    @pytest.mark.usefixtures("public_test_dns")
     def test_suggest_verification_with_match(self):
         """Happy path: master photo, avatar available, high match score."""
         mock_deepface = MagicMock()

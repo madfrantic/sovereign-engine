@@ -68,3 +68,15 @@ def disable_network_calls(monkeypatch):
             super().__init__(family, type, proto, fileno)
 
     monkeypatch.setattr(socket, "socket", BlockedSocket)
+
+
+@pytest.fixture
+def public_test_dns(monkeypatch):
+    """Keep mocked HTTP scenarios independent of the host's DNS and proxy."""
+    import socket
+
+    def resolve(host, port, **kwargs):
+        assert host in {"rdap.org", "example.com"}
+        return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("93.184.216.34", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)

@@ -163,20 +163,23 @@ def seed_demo_campaign(db_path: str) -> dict:
 
     # add_request always stamps today, so backdate afterwards to create the
     # spread of deadlines the demo needs.
+    from contextlib import closing
     import sqlite3
+    import database
 
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    rows = conn.execute("SELECT id, broker_name FROM requests ORDER BY id").fetchall()
-    by_broker = {row["broker_name"]: row["id"] for row in rows}
-    for broker, _channel, days_ago, _status in DEMO_REQUESTS:
-        sent = (datetime.now().date() - timedelta(days=days_ago)).strftime("%Y-%m-%d")
-        conn.execute(
-            "UPDATE requests SET date_sent = ?, status_updated_at = ? WHERE id = ?",
-            (sent, sent, by_broker[broker]),
-        )
-    conn.commit()
-    conn.close()
+    with closing(sqlite3.connect(db_path, timeout=20.0)) as conn:
+        database.apply_journal_mode(conn, db_path)
+        conn.execute("PRAGMA busy_timeout=10000;")
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute("SELECT id, broker_name FROM requests ORDER BY id").fetchall()
+        by_broker = {row["broker_name"]: row["id"] for row in rows}
+        for broker, _channel, days_ago, _status in DEMO_REQUESTS:
+            sent = (datetime.now().date() - timedelta(days=days_ago)).strftime("%Y-%m-%d")
+            conn.execute(
+                "UPDATE requests SET date_sent = ?, status_updated_at = ? WHERE id = ?",
+                (sent, sent, by_broker[broker]),
+            )
+        conn.commit()
 
     for broker, _channel, _days, status in DEMO_REQUESTS:
         if status != "Sent":

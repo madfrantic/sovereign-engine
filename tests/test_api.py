@@ -145,7 +145,10 @@ def test_completed_job_has_report_and_payload_views(wired):
     assert report.status_code == 200
     assert payloads.status_code == 200
     assert report.json()["exposures"]
-    assert "payloads" in payloads.json()
+    broker = [p for p in payloads.json()["payloads"] if p["target_name"] == "ExampleData"][0]
+    assert broker["ready_to_send"] is False
+    assert "listing not confirmed" in broker["blocked_reason"]
+    assert SUBJECT["name"] not in broker["subject"] + broker["body"]
 
 
 def test_health_warns_when_registry_is_empty(monkeypatch):
@@ -354,7 +357,8 @@ def test_failed_job_reports_the_error(wired, monkeypatch):
             break
         asyncio.run(asyncio.sleep(0.01))
     assert status["status"] == "failed"
-    assert "scan exploded" in status["error"]
+    assert "scan exploded" not in status["error"]
+    assert "internal error" in status["error"].lower()
     assert wired.get(f"/api/jobs/{job_id}/result").status_code == 500
 
 

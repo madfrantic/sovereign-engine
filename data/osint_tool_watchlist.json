@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-26",
+  "updated": "2026-12-29",
   "local_only": true,
   "tools": [
     {
@@ -79,6 +79,54 @@
       "known_limits": [
         "Not an official feed",
         "Superseded by the CA and TX registry watch entries"
+      ]
+    },
+    {
+      "tool_id": "argos-atlas",
+      "name": "Argos Atlas",
+      "category": "geospatial",
+      "status": "watching",
+      "local_only": true,
+      "last_reviewed": "2026-12-29",
+      "capabilities": [
+        "Browser reference (https://argosatlas.com) aggregating live flights, AIS vessel traffic, and public webcams",
+        "Manual anomaly and situational check only (geospatial, live-feeds, reference)"
+      ],
+      "known_limits": [
+        "Treat as noisy telemetry, never ground truth",
+        "Manual browser reference bookmark only; no scraping, API keys, or automated outbound requests"
+      ]
+    },
+    {
+      "tool_id": "suncalc",
+      "name": "SunCalc",
+      "category": "geospatial",
+      "status": "active",
+      "local_only": true,
+      "last_reviewed": "2026-12-29",
+      "capabilities": [
+        "Browser reference (https://suncalc.org) for sun position and shadow azimuth calculations",
+        "Verifying photo/video capture time and lighting conditions (geospatial, chronolocation, verification)"
+      ],
+      "known_limits": [
+        "Requires accurate date, time, and location inputs for chronolocation checks",
+        "Manual browser reference bookmark only; no scraping, API keys, or automated outbound requests"
+      ]
+    },
+    {
+      "tool_id": "esri-world-imagery-wayback",
+      "name": "Esri World Imagery Wayback",
+      "category": "geospatial",
+      "status": "active",
+      "local_only": true,
+      "last_reviewed": "2026-12-29",
+      "capabilities": [
+        "Browser reference (https://livingatlas.arcgis.com/wayback) for historical satellite imagery archive",
+        "Visual change detection and timeline verification alongside municipal records (geospatial, historical-imagery, verification)"
+      ],
+      "known_limits": [
+        "Imagery capture dates and resolution vary by region and release",
+        "Manual browser reference bookmark only; no scraping, API keys, or automated outbound requests"
       ]
     }
   ]

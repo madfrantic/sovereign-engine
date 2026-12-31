@@ -50,7 +50,7 @@ def require_unlock() -> bool:
 
 
 def _render_gate() -> None:
-    db_path = runtime_mode.db_path()
+    db_path = config.TRACKER_DB_PATH  # One password gate for this installation.
     first_run = not database.vault_exists(db_path)
 
     # The same masthead the app itself opens with -- the gate is the first

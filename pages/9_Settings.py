@@ -65,6 +65,8 @@ if brokers:
 
 st.divider()
 st.subheader("Background engine")
+st.caption("Covers profiles in the installation workspace only. Profiles saved in a "
+           "case vault are not monitored or re-verified automatically; check those by hand.")
 st.markdown(
     f"- Monitoring scan every **{config.AGENT_SCAN_INTERVAL_DAYS} days**\n"
     f"- Verification every **{config.AGENT_VERIFY_INTERVAL_DAYS} days**\n"
@@ -78,9 +80,11 @@ if tasks:
           "Last run": str(t.get("last_run") or "—")[:19],
           "Next run": str(t.get("next_run") or "—")[:19]} for t in tasks],
         width="stretch", hide_index=True)
+elif runtime_mode.active_case():
+    st.caption("Background tasks are not scheduled for case vaults.")
 else:
     st.caption("No scheduled tasks recorded yet — they register when the app "
-               "starts with at least one profile.")
+               "starts with at least one profile in the installation workspace.")
 
 st.info(
     "The background engine **scans and verifies only**. It never submits an "
@@ -92,8 +96,10 @@ st.info(
 st.divider()
 st.subheader("Vault")
 unlocked = database.vault_is_unlocked()
+# One master password per installation, so a case's own folder never holds it.
+password_db = db_path if runtime_mode.is_demo_mode() else config.TRACKER_DB_PATH
 st.markdown(f"- Vault unlocked: **{'yes' if unlocked else 'no'}**")
-st.markdown(f"- Master password set: **{'yes' if database.vault_exists(db_path) else 'no'}**")
+st.markdown(f"- Master password set: **{'yes' if database.vault_exists(password_db) else 'no'}**")
 st.caption(
     f"Key derived with PBKDF2-HMAC-SHA256 at {database.KDF_ITERATIONS:,} iterations "
     "over a random per-install salt. The password itself is never stored, and "

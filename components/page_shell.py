@@ -60,6 +60,8 @@ def setup(title: str, icon: str = "🛡️", *, public_page: bool = True) -> str
     # dead end -- app.py's sidebar isn't running here, so without this link
     # there is no route back to the main app and a refresh just reloads the
     # page you are stuck on.
+    from components import case_picker
+    case_picker.render()
     nav.render_page_links(include_home=True)
     vault_gate.render_lock_control()
     return runtime_mode.db_path()

@@ -45,7 +45,7 @@ def _is_record_url(url: str, search_results_url: str) -> bool:
     return urlparse(url).netloc.endswith("spokeo.com")
 
 
-def run_search_and_wait(full_name: str, location: str) -> dict:
+def run_search_and_wait(full_name: str, location: str, on_manual_search=None) -> dict:
     """Open Chrome, search Spokeo, and block until the human closes the window.
 
     Returns {"outcome": "closed" | "timed_out", "record_url": str | None}.
@@ -54,50 +54,67 @@ def run_search_and_wait(full_name: str, location: str) -> dict:
     case). record_url is the last spokeo.com URL seen that wasn't the
     search-results page itself, i.e. a specific listing the human clicked
     into -- or None if they never navigated past the results list.
+
+    If Spokeo's search box cannot be found, `on_manual_search` is called and
+    the window stays open so the human can search by hand. The search-results
+    page is unknown in that case, so any page they end on counts as a record.
     """
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=False)
-        page = browser.new_page()
-        page.goto("https://www.spokeo.com/", wait_until="domcontentloaded")
-        page.wait_for_timeout(1500)
-
-        for text in DISMISS_BANNER_TEXTS:
-            btn = page.get_by_text(text, exact=False)
-            try:
-                if btn.count() > 0:
-                    btn.first.click(timeout=1000)
-                    page.wait_for_timeout(500)
-                    break
-            except Exception:
-                _log.exception("Failed dismissing a Spokeo banner (text=%r)", text)
-
-        query = f"{full_name}, {location}" if location else full_name
-        search_input = page.query_selector("#homepage_hero_form input[name='q']")
-        if search_input:
-            search_input.scroll_into_view_if_needed()
-            search_input.click()
-            search_input.fill(query)
-            search_input.press("Enter")
-            page.wait_for_timeout(2000)
-
-        search_results_url = page.url
         record_url = None
+        try:
+            page = browser.new_page()
+            page.goto("https://www.spokeo.com/", wait_until="domcontentloaded")
+            page.wait_for_timeout(1500)
 
-        elapsed = 0
-        while browser.is_connected() and elapsed < MAX_WAIT_SECONDS:
-            try:
-                current_url = page.url
-                if _is_record_url(current_url, search_results_url):
-                    record_url = current_url
-            except Exception:
-                # The tab/browser can close between the is_connected() check
-                # above and reading page.url -- that's just the human
-                # finishing up, not a real error, so nothing is logged here.
-                pass
-            time.sleep(1)
-            elapsed += 1
+            for text in DISMISS_BANNER_TEXTS:
+                btn = page.locator("button, [role='button']").get_by_text(text, exact=True)
+                try:
+                    if btn.count() > 0:
+                        btn.first.click(timeout=1000)
+                        page.wait_for_timeout(500)
+                        break
+                except Exception:
+                    _log.exception("Failed dismissing a Spokeo banner (text=%r)", text)
 
-        if browser.is_connected():
-            browser.close()
-            return {"outcome": "timed_out", "record_url": record_url}
-        return {"outcome": "closed", "record_url": record_url}
+            query = f"{full_name}, {location}" if location else full_name
+            search_input = (
+                page.query_selector("#homepage_hero_form input[name='q']")
+                or page.query_selector("input[name='q']")
+            )
+            if not search_input:
+                _log.warning("Spokeo search input selector not found; leaving the window open")
+                if on_manual_search:
+                    on_manual_search()
+            else:
+                search_input.scroll_into_view_if_needed()
+                search_input.click()
+                search_input.fill(query)
+                search_input.press("Enter")
+                page.wait_for_timeout(2000)
+
+            search_results_url = page.url
+
+            elapsed = 0
+            while browser.is_connected() and elapsed < MAX_WAIT_SECONDS:
+                try:
+                    current_url = page.url
+                    if _is_record_url(current_url, search_results_url):
+                        record_url = current_url
+                    # Not time.sleep(): the sync API only processes navigation
+                    # and close events while a Playwright call is running.
+                    page.wait_for_timeout(1000)
+                except Exception:
+                    # Closing the tab or browser mid-wait raises. That is just
+                    # the human finishing up, not a real error.
+                    if page.is_closed() or not browser.is_connected():
+                        return {"outcome": "closed", "record_url": record_url}
+                    time.sleep(1)
+                elapsed += 1
+
+            if browser.is_connected():
+                return {"outcome": "timed_out", "record_url": record_url}
+            return {"outcome": "closed", "record_url": record_url}
+        finally:
+            if browser.is_connected():
+                browser.close()

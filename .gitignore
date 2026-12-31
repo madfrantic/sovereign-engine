@@ -55,3 +55,6 @@ assets/FOUNDER/BIO_ME20.pdf
 # OS files
 .DS_Store
 Thumbs.db
+
+# Per-client vaults and evidence
+data/cases/

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sovereign Engine | Personal privacy workspace</title>
+<link rel="icon" href="logo.png">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #F7F6F2;
+  --card: #FFFFFF;
+  --rule: #D6D3CB;
+  --ink: #111214;
+  --secondary: #52555A;
+}
+* { box-sizing: border-box; }
+body {
+  max-width: 76rem;
+  margin: auto;
+  padding: 2rem clamp(1.25rem, 6vw, 5rem) 4rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+header, footer, nav, .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem 1.5rem;
+}
+header { justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid var(--ink); }
+.wordmark { font: 600 1.4rem Georgia, serif; }
+a { color: var(--ink); text-underline-offset: .25em; }
+a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(17rem, .85fr);
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: center;
+  padding: clamp(3rem, 7vw, 6rem) 0;
+}
+h1, h2, h3 { margin: 0; font-family: Georgia, serif; font-weight: 400; }
+h1 { max-width: 12ch; font-size: clamp(2.8rem, 6vw, 5.4rem); line-height: 1.02; letter-spacing: -.045em; }
+.intro { max-width: 44ch; font-size: 1.125rem; }
+p, dt { color: var(--secondary); }
+.actions { margin: 1.5rem 0 .5rem; }
+.primary { background: var(--ink); color: var(--card); padding: .65rem 1rem; text-decoration: none; }
+.primary:hover { text-decoration: underline; }
+.notice { margin: .6rem 0 0; font-size: .9375rem; }
+.packet, article { padding: clamp(1rem, 3vw, 2rem); background: var(--card); border: 1px solid var(--rule); }
+.packet h2 { padding-bottom: .75rem; border-bottom: 1px solid var(--ink); font-size: 1.65rem; }
+dl { margin: 0; }
+dl div { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; padding: .85rem 0; border-bottom: 1px solid var(--rule); }
+dd { margin: 0; font-variant-numeric: tabular-nums; }
+.packet p { margin: 1rem 0 0; font-size: .9375rem; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 1rem; }
+article h3 { font-size: 1.45rem; }
+article p { margin: .6rem 0 0; }
+section > h2 { font-size: 1.9rem; margin-bottom: 1rem; }
+footer { margin-top: 2.5rem; border-top: 1px solid var(--rule); padding-top: 1rem; font-size: .9375rem; }
+@media (max-width: 47rem) {
+  .hero { grid-template-columns: 1fr; }
+  header nav { font-size: .9375rem; }
+}
+</style>
+<header>
+  <span class="wordmark">Sovereign Engine</span>
+  <nav aria-label="Page sections"><a href="#packet">Sample record</a><a href="#workflow">How it works</a></nav>
+</header>
+<main>
+  <div class="hero">
+    <div>
+      <h1>Keep the record of every deletion request.</h1>
+      <p class="intro">Prepare your letters, keep your receipts and see when to follow up. Your case file lives on your machine.</p>
+      <div class="actions">
+        <a class="primary" href="https://sovereign-engine.streamlit.app/">Open synthetic demo</a>
+        <a href="https://youtu.be/-oXW6_I0AjI">Watch the 3-minute demo</a>
+      </div>
+      <p class="notice">Use sample data in the hosted demo. Do not enter real personal information.</p>
+    </div>
+    <aside class="packet" id="packet" aria-labelledby="sample-heading">
+      <h2 id="sample-heading">Sample request record</h2>
+      <dl>
+        <div><dt>Recipient</dt><dd>Example broker</dd></div>
+        <div><dt>Sent</dt><dd>March 3</dd></div>
+        <div><dt>Receipt saved</dt><dd>March 5</dd></div>
+        <div><dt>Broker reply</dt><dd>Awaiting response</dd></div>
+      </dl>
+      <p>The tracker counts from the sent date. For a covered California deletion request, the usual 45-day response window starts at receipt.</p>
+    </aside>
+  </div>
+  <section id="workflow" aria-labelledby="workflow-heading">
+    <h2 id="workflow-heading">How it works</h2>
+    <div class="steps">
+      <article><h3>Confirm the listing</h3><p>Open the broker’s page, check the match and save the listing URL.</p></article>
+      <article><h3>Send the request</h3><p>Review your letter, submit it through the broker’s channel and keep the confirmation.</p></article>
+      <article><h3>Check the packet</h3><p>Export the case summary, reviewed letters and verification log. Compare them with your receipts.</p></article>
+    </div>
+  </section>
+</main>
+<footer>
+  <a href="https://youtu.be/hFP6orcBl3I">View the tutorial</a>
+  <a href="Sovereign_Engine_Deck.pdf">Read the pitch deck (PDF)</a>
+</footer>
+</html>

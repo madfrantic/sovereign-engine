@@ -327,6 +327,30 @@ def apply_journal_mode(conn: sqlite3.Connection, db_path: str) -> str:
 
 
 @contextmanager
+def connect_store(db_path: str, table: str, columns: set[str], init_schema):
+    """Open a store's connection, creating or migrating `table` if needed.
+
+    The live schema is checked on every open, rather than remembering which
+    paths were initialized, so a file that is deleted, restored or replaced
+    while the process runs is repaired on the next call. `init_schema(conn)`
+    must be idempotent; it runs only when `table` lacks one of `columns`.
+    """
+    Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(db_path, timeout=20.0)
+    try:
+        apply_journal_mode(conn, db_path)
+        conn.execute("PRAGMA busy_timeout=10000;")
+        conn.row_factory = sqlite3.Row
+        existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        if not columns <= existing:
+            init_schema(conn)
+            conn.commit()
+        yield conn
+    finally:
+        conn.close()
+
+
+@contextmanager
 def _connect(db_path: str):
     # Path(...).parent rather than os.path.dirname(...): dirname("t.db") is
     # "" and os.makedirs("") raises FileNotFoundError, which would break

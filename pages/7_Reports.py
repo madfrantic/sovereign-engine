@@ -32,12 +32,12 @@ if profile:
     found_records = sum(1 for s in scans if s["found"])
     cols = st.columns(4)
     cols[0].metric("Distinct brokers / sources", distinct_brokers)
-    cols[1].metric("Exposed records / fields", found_records)
+    cols[1].metric("Scans with a match", found_records)
     cols[2].metric("Removals confirmed", stats["removals_confirmed"])
     cols[3].metric("Evidence captured", stats["evidence_captured"])
     st.caption(
         f"{distinct_brokers} broker{'s' if distinct_brokers != 1 else ''} · "
-        f"{found_records} field{'s' if found_records != 1 else ''}. "
+        f"{found_records} match{'es' if found_records != 1 else ''}. "
         "Counts stay split so one listing with several fields is not reported as several removals."
     )
     st.caption(

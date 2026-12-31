@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import hashlib
 import re
-import sqlite3
 import tempfile
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
@@ -109,15 +108,16 @@ def list_local_cases(base_dir: str | Path | None = None) -> list[str]:
         return []
     return sorted(
         p.name for p in root.iterdir()
-        if p.is_dir() and (p / "vault.db").exists() and _CASE_ID_RE.match(p.name)
+        if p.is_dir() and not p.is_symlink() and (p / "vault.db").is_file() and not (p / "vault.db").is_symlink() and _CASE_ID_RE.match(p.name)
     )
 
 
-@contextmanager
-def _connect(db_path: str):
-    Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path, timeout=10)
-    conn.row_factory = sqlite3.Row
+_MIGRATED_COLUMNS = {
+    "prior_listing_hash", "prior_checked_at", "exposed_fields", "staff_verified_match",
+}
+
+
+def _init_schema(conn) -> None:
     conn.executescript(_SCHEMA_SQL)
     existing_cols = {
         row["name"] for row in conn.execute("PRAGMA table_info(case_broker_status)")
@@ -132,11 +132,15 @@ def _connect(db_path: str):
         conn.execute(
             "ALTER TABLE case_broker_status ADD COLUMN staff_verified_match INTEGER NOT NULL DEFAULT 0"
         )
-    conn.commit()
-    try:
+
+
+@contextmanager
+def _connect(db_path: str):
+    """One place that opens, creates or migrates, and always closes the connection."""
+    import database
+
+    with database.connect_store(db_path, "case_broker_status", _MIGRATED_COLUMNS, _init_schema) as conn:
         yield conn
-    finally:
-        conn.close()
 
 
 def init_case_db(db_path: str) -> None:
@@ -149,11 +153,16 @@ def listing_is_verified(
     listing_url: str | None = None,
     staff_verified_match: bool = False,
 ) -> bool:
-    """True when staff confirmed a live listing or supplied a listing URL."""
-    if staff_verified_match:
-        return True
+    """True only when a person confirmed the match.
+
+    A URL is supporting evidence, never confirmation: a valid URL alone does
+    not qualify, and a malformed one disqualifies a confirmed match.
+    """
+    from validators import is_valid_url
+    if listing_url is not None and not isinstance(listing_url, str):
+        return False
     url = (listing_url or "").strip()
-    return url.startswith("http://") or url.startswith("https://")
+    return staff_verified_match is True and (not url or is_valid_url(url))
 
 
 def require_verified_listing(
@@ -189,11 +198,12 @@ def parse_exposed_fields(raw) -> list[str]:
     return seen
 
 
-def format_scope_label(distinct_brokers: int, exposed_fields: int) -> str:
+def format_scope_label(distinct_brokers: int, exposed_fields: int, unknown: int = 0) -> str:
     """Honest scope line: sources stay separate from field counts."""
     broker_word = "broker" if distinct_brokers == 1 else "brokers"
     field_word = "field" if exposed_fields == 1 else "fields"
-    return f"{distinct_brokers} {broker_word} · {exposed_fields} {field_word}"
+    label = f"{distinct_brokers} {broker_word} · {exposed_fields} {field_word}"
+    return f"{label} · {unknown} with unknown field counts" if unknown else label
 
 
 def compute_listing_hash(normalized_text: str) -> str:
@@ -260,7 +270,7 @@ def upsert_broker_status(
     last_checked_at: str | None = None,
     blocker_reason: str | None = None,
     exposed_fields=None,
-    staff_verified_match: bool = False,
+    staff_verified_match: bool | None = None,
 ) -> int:
     """Insert or update a broker status row for this case."""
     if status not in VALID_STATUSES:
@@ -276,7 +286,7 @@ def upsert_broker_status(
 
     with _connect(db_path) as conn:
         existing = conn.execute(
-            "SELECT id FROM case_broker_status WHERE broker_slug = ? ORDER BY id DESC LIMIT 1",
+            "SELECT * FROM case_broker_status WHERE broker_slug = ? ORDER BY id DESC LIMIT 1",
             (broker_slug,),
         ).fetchone()
         if existing is None:
@@ -297,6 +307,14 @@ def upsert_broker_status(
             conn.commit()
             return int(cur.lastrowid)
 
+        changed = any(value is not None and value != existing[key]
+                      for key, value in (("listing_url", listing_url), ("listing_hash", listing_hash)))
+        if changed:
+            fields_json = fields_json or "[]"
+            listing_hash = listing_hash or ""
+            listing_url = listing_url or ""
+        if staff_verified_match is None:
+            staff_verified_match = not changed and bool(existing["staff_verified_match"])
         conn.execute(
             """
             UPDATE case_broker_status
@@ -309,8 +327,7 @@ def upsert_broker_status(
                 blocker_reason = ?,
                 updated_at = ?,
                 exposed_fields = COALESCE(?, exposed_fields),
-                staff_verified_match = CASE
-                    WHEN ? THEN 1 ELSE staff_verified_match END
+                staff_verified_match = ?
             WHERE id = ?
             """,
             (
@@ -378,6 +395,7 @@ def reverify_cleared_broker(
                 """
                 UPDATE case_broker_status
                 SET status = 'RELISTED',
+                    staff_verified_match = 0, exposed_fields = NULL,
                     prior_listing_hash = ?,
                     prior_checked_at = ?,
                     listing_hash = ?,
@@ -435,9 +453,11 @@ def get_readiness_summary(db_path: str, today: date | None = None) -> dict:
     escalated = counts["NEEDS_MANUAL"] + counts["RELISTED"]
     distinct_brokers = len({row["broker_slug"] for row in rows if row.get("broker_slug")})
     exposed_fields = 0
+    unknown = 0
     for row in rows:
         fields = parse_exposed_fields(row.get("exposed_fields"))
-        exposed_fields += len(fields) if fields else (1 if row.get("listing_url") else 0)
+        exposed_fields += len(fields)
+        unknown += int(not fields)
     return {
         "found": counts["FOUND"],
         "draft_pending": counts["DRAFT_PENDING"],
@@ -450,7 +470,8 @@ def get_readiness_summary(db_path: str, today: date | None = None) -> dict:
         "total": len(rows),
         "distinct_brokers": distinct_brokers,
         "exposed_fields": exposed_fields,
-        "scope_label": format_scope_label(distinct_brokers, exposed_fields),
+        "unknown_field_counts": unknown,
+        "scope_label": format_scope_label(distinct_brokers, exposed_fields, unknown),
     }
 
 
