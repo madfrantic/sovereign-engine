@@ -18,26 +18,17 @@ import usage_metrics
 _MODE_LETTERS = "✉️ Data Broker Deletion"
 _MODE_TRACKER = "📬 Opt-Out Tracker"
 
-_BADGE_STYLES = {
-    readiness_store.BADGE_NEUTRAL: ("#1D2E4A", "#E8E2D4", "#8A7328"),
-    readiness_store.BADGE_AMBER: ("#3B2E10", "#FBBF24", "#D4AF37"),
-    readiness_store.BADGE_RED: ("#3B1219", "#FF6B6B", "#FF3B30"),
-}
-
 
 def _switch_to(mode_value: str) -> None:
     st.session_state.pending_nav = mode_value
     st.rerun()
 
 
-def _badge_html(tier: str, label: str) -> str:
-    bg, fg, border = _BADGE_STYLES.get(
-        tier, _BADGE_STYLES[readiness_store.BADGE_NEUTRAL]
-    )
+def _badge_html(label: str) -> str:
     return (
-        f'<span style="display:inline-block;padding:2px 8px;border-radius:4px;'
-        f'font-size:0.82rem;font-weight:600;background:{bg};color:{fg};'
-        f'border:1px solid {border};">{label}</span>'
+        '<span style="display:inline-block;padding:2px 8px;border-radius:4px;'
+        'font-size:0.82rem;font-weight:600;background:#FFFFFF;color:#111214;'
+        f'border:1px solid #D6D3CB;">{label}</span>'
     )
 
 
@@ -129,7 +120,7 @@ def render(
             st.markdown("##### ⏱️ 45-Day Statutory Clocks")
             for clock in summary["clocks"]:
                 broker_label = clock["broker_slug"].replace("_", " ").replace("-", " ").title()
-                badge = _badge_html(clock["badge_tier"], clock["badge_label"])
+                badge = _badge_html(clock["badge_label"])
                 st.markdown(
                     f"**{broker_label}** (due {clock['due_at']}) &nbsp; {badge}",
                     unsafe_allow_html=True,
@@ -143,7 +134,7 @@ def render(
             for idx, item in enumerate(feed):
                 col_msg, col_btn = st.columns([4, 1.6])
                 col_msg.markdown(
-                    f"{_badge_html(item['badge_tier'], item['badge_label'])} &nbsp; {item['message']}",
+                    f"{_badge_html(item['badge_label'])} &nbsp; {item['message']}",
                     unsafe_allow_html=True,
                 )
                 if item["status"] == "DRAFT_PENDING":

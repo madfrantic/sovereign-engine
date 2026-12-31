@@ -55,25 +55,25 @@ def _broker_risk_badge(found_count, checked_count, total_count):
     # 7 means something very different if nobody's looked yet vs. everyone
     # confirmed clear, the same distinction tri-state gives email/phone/social.
     if checked_count == 0:
-        return "Not checked", "gray", "⚪"
+        return "Not checked", "gray", None
     ratio = found_count / total_count
     if found_count == 0:
-        return "Low", "green", "🟢"
+        return "Low", "gray", None
     elif ratio < 0.34:
-        return "Medium", "yellow", "🟡"
+        return "Medium", "gray", None
     elif ratio < 0.67:
-        return "High", "orange", "🟠"
+        return "High", "gray", None
     else:
-        return "Critical", "red", "🔴"
+        return "Critical", "gray", None
 
 
 def _tristate_badge(value):
     if value == "Found exposure":
-        return "Critical", "red", "🔴"
+        return "Critical", "gray", None
     elif value == "Checked — clear":
-        return "Low", "green", "🟢"
+        return "Low", "gray", None
     else:
-        return "Not checked", "gray", "⚪"
+        return "Not checked", "gray", None
 
 
 def _record_if_changed(category, value, persisted):
@@ -207,7 +207,7 @@ def render_entity_map():
     )
     lines = [
         "digraph {", "rankdir=LR;",
-        'node [shape=box, style="rounded,filled", fillcolor="#16213a", fontcolor="white"];',
+        'node [shape=box, style="rounded,filled", fillcolor="#FFFFFF", fontcolor="#111214", color="#D6D3CB"];',
         'user [label="👤 Primary User"];',
     ]
     for index, entity in enumerate(entities):
@@ -224,9 +224,9 @@ def render_entity_map():
         for broker in ("WhitePages", "Spokeo", "BeenVerified", "Radaris"):
             broker_id = f"{entity_id}_{broker.lower()}"
             lines.append(
-                f'{broker_id} [label="🏢 Data Broker Node: {broker}\\nKnown Associates", fillcolor="#3b2a2a"];'
+                f'{broker_id} [label="🏢 Data Broker Node: {broker}\\nKnown Associates", fillcolor="#F7F6F2"];'
             )
-            lines.append(f"{entity_id} -> {broker_id} [color=red];")
+            lines.append(f'{entity_id} -> {broker_id} [color="#52555A"];')
     lines.append("}")
     st.graphviz_chart("\n".join(lines), width="stretch")
 
@@ -445,7 +445,7 @@ def render(brokers_df, show_title=True):
     with st.container(border=True):
         card_cols = st.columns([4, 2])
         card_cols[0].markdown("### 🔑 SSN / identity theft")
-        card_cols[1].badge("Not checkable", icon="🚫", color="gray")
+        card_cols[1].badge("Not checkable", color="gray")
         st.caption(
             "There's no free, safe way to automatically check this — anything that claims to is either "
             "paid or guessing. If you're concerned: check your credit report for free at "

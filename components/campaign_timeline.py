@@ -20,19 +20,17 @@ import config
 import recon_worker
 import runtime_mode
 
-# Effective status -> (badge, colour name for st.markdown's :color[] syntax).
 _BADGES = {
-    campaign_manager.STATUS_DISCOVERED: ("⚪ DISCOVERED", "gray"),
-    campaign_manager.STATUS_DISPATCHED: ("🟡 DISPATCHED", "orange"),
-    campaign_manager.STATUS_CLOCK_ACTIVE: ("🟡 CLOCK ACTIVE", "orange"),
-    campaign_manager.STATUS_DELISTED: ("🟢 DELISTED", "green"),
-    campaign_manager.STATUS_NON_COMPLIANT: ("🔴 NON-COMPLIANT", "red"),
+    campaign_manager.STATUS_DISCOVERED: "Discovered",
+    campaign_manager.STATUS_DISPATCHED: "Dispatched",
+    campaign_manager.STATUS_CLOCK_ACTIVE: "Clock active",
+    campaign_manager.STATUS_DELISTED: "Delisted",
+    campaign_manager.STATUS_NON_COMPLIANT: "Non-compliant",
 }
 
 
 def _badge(effective_status: str) -> str:
-    label, colour = _BADGES.get(effective_status, (effective_status, "gray"))
-    return f":{colour}[{label}]"
+    return _BADGES.get(effective_status, effective_status)
 
 
 def _remaining_label(record: dict) -> str:
@@ -56,7 +54,7 @@ def _remaining_label(record: dict) -> str:
 
     if status == campaign_manager.STATUS_NON_COMPLIANT:
         overdue_by = abs(days) if days is not None else 0
-        return f":red[{overdue_by} day(s) overdue]"
+        return f"**{overdue_by} day(s) overdue**"
 
     if days is None:
         return "Not yet dispatched"
@@ -86,7 +84,7 @@ def _render_row(record: dict, db_path: str) -> None:
                 st.rerun()
 
         elif status == campaign_manager.STATUS_DELISTED:
-            st.markdown(":green[Case closed]")
+            st.markdown("**Case closed**")
 
         else:
             if st.button(

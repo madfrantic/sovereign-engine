@@ -407,7 +407,7 @@ with st.sidebar.expander("📈 Usage", expanded=False):
 # config.APP_HEADLINE.
 theme.masthead(
     config.APP_HEADLINE,
-    "Local-first statutory compliance engine",
+    config.APP_TAGLINE,
 )
 
 

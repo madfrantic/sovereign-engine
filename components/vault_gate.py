@@ -59,7 +59,7 @@ def _render_gate() -> None:
     # behind it.
     theme.masthead(
         config.APP_HEADLINE,
-        "Local-first statutory compliance engine",
+        config.APP_TAGLINE,
     )
     if first_run:
         st.subheader("Set a master password")
