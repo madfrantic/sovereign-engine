@@ -745,9 +745,10 @@ elif mode == "📬 Opt-Out Tracker":
     # amber block is already the loudest element on the page.
     if not runtime_mode.persistent_storage_enabled():
         st.warning(
-            "**This campaign is temporary.** Requests logged here live only in this browser "
-            "session and are discarded when you close the tab — nothing is written to disk on "
-            "the hosted build. Export your data before you leave to keep a copy you control.",
+            "**This campaign is temporary.** Requests logged here live in a per-session "
+            "temporary file on this host and are not shared with other visitors. They are "
+            "not guaranteed to vanish the instant the tab closes. Export your data before "
+            "you leave to keep a copy you control.",
             icon="⚠️",
         )
 
@@ -860,11 +861,14 @@ elif mode == "📬 Opt-Out Tracker":
             cols = st.columns([3, 2, 2, 2, 2, 1])
             cols[0].markdown(f"**{r['broker_name']}**  \n{r['channel']}")
             cols[1].markdown(f"Sent: {r['date_sent']}")
-            deadline_label = f"Due: {r['deadline']}"
-            if r["is_overdue"]:
-                cols[2].markdown(f"**Overdue ({deadline_label})**")
+            if r["days_remaining"] is None:
+                cols[2].markdown("Due: unknown")
             else:
-                cols[2].markdown(f"{deadline_label} ({r['days_remaining']}d left)")
+                deadline_label = f"Due: {r['deadline']}"
+                if r["is_overdue"]:
+                    cols[2].markdown(f"**Overdue ({deadline_label})**")
+                else:
+                    cols[2].markdown(f"{deadline_label} ({r['days_remaining']}d left)")
 
             new_status = cols[3].selectbox(
                 "Status", STATUS_OPTIONS, index=STATUS_OPTIONS.index(r["status"]),

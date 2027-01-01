@@ -20,7 +20,10 @@ def build_ics(requests: list[dict]) -> bytes:
         if r["status"] == "Complete":
             continue
 
-        deadline = datetime.strptime(r["deadline"], "%Y-%m-%d").date()
+        try:
+            deadline = datetime.strptime(r["deadline"], "%Y-%m-%d").date()
+        except (TypeError, ValueError, KeyError):
+            continue
         event = Event()
         event.add("summary", f"Follow up: {r['broker_name']} deletion request")
         event.add("dtstart", deadline)

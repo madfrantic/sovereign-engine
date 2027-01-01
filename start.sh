@@ -8,9 +8,19 @@ elif [ -f venv/bin/activate ]; then
     source venv/bin/activate
 fi
 
-# Export environment variables from .env if present
+# Export environment variables from .env if present. Parse with Python so
+# values containing spaces or shell metacharacters are preserved.
 if [ -f .env ]; then
-    export $(grep -v '^#' .env | xargs)
+    eval "$(python - <<'PY'
+from pathlib import Path
+import shlex
+from dotenv import dotenv_values
+
+for key, value in dotenv_values(Path(".env")).items():
+    if key and value is not None:
+        print(f"export {shlex.quote(key)}={shlex.quote(value)}")
+PY
+)"
 fi
 
 echo "Starting FastAPI remediation/scanning backend on port 8000..."

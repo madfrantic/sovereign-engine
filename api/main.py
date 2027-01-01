@@ -102,7 +102,18 @@ def configured_api_key() -> str:
 
 
 def api_bind_host() -> str:
-    return (os.getenv("SOVEREIGN_ENGINE_API_HOST") or "127.0.0.1").strip() or "127.0.0.1"
+    configured = (os.getenv("SOVEREIGN_ENGINE_API_HOST") or "").strip()
+    if configured:
+        return configured
+    argv = sys.argv
+    if "--host" in argv:
+        index = argv.index("--host")
+        if index + 1 < len(argv) and argv[index + 1].strip():
+            return argv[index + 1].strip()
+    for arg in argv:
+        if arg.startswith("--host=") and arg.split("=", 1)[1].strip():
+            return arg.split("=", 1)[1].strip()
+    return "127.0.0.1"
 
 
 def current_review_queue_db() -> str:

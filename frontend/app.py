@@ -18,7 +18,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-API_DEFAULT = "http://127.0.0.1:8001"
+API_DEFAULT = "http://127.0.0.1:8000"
 REQUEST_TIMEOUT = (8, 300)
 HIGH_CONFIDENCE = 70.0
 
@@ -32,6 +32,11 @@ def _api_url(base_url: str, path: str) -> str:
 
 
 def _request_json(method: str, base_url: str, path: str, **kwargs) -> dict:
+    api_key = (os.getenv("API_KEY") or "").strip()
+    if api_key:
+        headers = dict(kwargs.pop("headers", {}) or {})
+        headers.setdefault("X-API-Key", api_key)
+        kwargs["headers"] = headers
     try:
         response = requests.request(
             method, _api_url(base_url, path), timeout=REQUEST_TIMEOUT, **kwargs)

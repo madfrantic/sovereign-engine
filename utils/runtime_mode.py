@@ -227,11 +227,27 @@ def _session_state():
         return None
 
 
+def _restrict_private_path(path: str, *, directory: bool = False) -> str:
+    """Keep demo-session files readable only by this process owner."""
+    target = Path(path)
+    try:
+        if directory:
+            target.mkdir(parents=True, exist_ok=True)
+            target.chmod(0o700)
+        else:
+            if not target.exists():
+                target.touch(mode=0o600)
+            target.chmod(0o600)
+    except OSError:
+        pass
+    return path
+
+
 def new_session_db_path() -> str:
     """A fresh, uniquely-named temp database path. Public so tests can
     exercise the demo path without a Streamlit runtime."""
     name = f"{SESSION_DB_PREFIX}{uuid.uuid4().hex[:8]}.db"
-    return str(Path(tempfile.gettempdir()) / name)
+    return _restrict_private_path(str(Path(tempfile.gettempdir()) / name))
 
 
 def active_case():
@@ -304,7 +320,8 @@ def review_queue_path() -> str:
     """
     if not is_demo_mode():
         return _local_path(config.REVIEW_QUEUE_DB_PATH, "review_queue.db")
-    return str(Path(tempfile.gettempdir()) / f"{_session_store_stem()}_review.db")
+    return _restrict_private_path(
+        str(Path(tempfile.gettempdir()) / f"{_session_store_stem()}_review.db"))
 
 
 def evidence_dir() -> str:
@@ -315,7 +332,9 @@ def evidence_dir() -> str:
     """
     if not is_demo_mode():
         return _local_path(config.EVIDENCE_DIR, "evidence")
-    return str(Path(tempfile.gettempdir()) / f"{_session_store_stem()}_evidence")
+    return _restrict_private_path(
+        str(Path(tempfile.gettempdir()) / f"{_session_store_stem()}_evidence"),
+        directory=True)
 
 
 # --- feature gates ----------------------------------------------------
@@ -364,9 +383,10 @@ def mode_badge() -> tuple[str, str]:
     if is_demo_mode():
         return (
             "🟡 Demo sandbox mode",
-            "Records live only in your browser session and are discarded when you "
-            "close the tab. Browser automation and live scanning are disabled on "
-            "the hosted build.",
+            "Records live in a per-session temporary file on this host and are "
+            "not shared with other visitors. They are not guaranteed to vanish "
+            "the instant the tab closes. Browser automation and live scanning "
+            "are disabled on the hosted build.",
         )
 
     suffix = " (manually forced — not auto-detected)" if override_is_explicit() else ""

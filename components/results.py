@@ -512,7 +512,7 @@ request leaves this server."""
                     result = spokeo_automation.run_search_and_wait(
                         name, location,
                         # Shown while Chrome is still open, when it is useful.
-                        on_manual_search=lambda: st.warning(
+                        on_manual_search=lambda broker_name=broker_name: st.warning(
                             f"Couldn't find {broker_name}'s search box, so nothing was searched for you. "
                             "Search by hand in the open Chrome window, click into your listing, "
                             "then close the window."
