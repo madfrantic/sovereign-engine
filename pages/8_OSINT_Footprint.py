@@ -64,7 +64,7 @@ if registry is None:
     st.stop()
 
 all_sites = registry.get("sites", [])
-sources = sorted({s.get("source") for s in all_sites if s.get("source")})
+sources = sorted({s.get("source") or "local" for s in all_sites})
 categories = sorted({s.get("cat") for s in all_sites if s.get("cat")})
 
 # --- target and scope -------------------------------------------------

@@ -143,9 +143,12 @@ def test_database_cli_rotation_and_export(monkeypatch, tmp_path):
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     env = os.environ.copy()
     env["PYTHONPATH"] = repo_root
+    env["SOVEREIGN_ENGINE_ENV_FILE"] = str(env_path)
 
     result = subprocess.run(
-        [sys.executable, "-m", "utils.database", "--rotate-key", "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE="],
+        [sys.executable, "-m", "utils.database", "--rotate-key",
+         "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=",
+         "--db", str(tmp_path / "missing.db")],
         capture_output=True, text=True, cwd=str(tmp_path), env=env
     )
     assert result.returncode == 0

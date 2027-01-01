@@ -17,7 +17,7 @@ import exposure_store
 import runtime_mode
 import usage_metrics
 import database
-from letter_compiler import compile_demand_letter
+from letter_compiler import compile_demand_letter, letter_filename
 from readiness_store import listing_is_verified
 from mailto_builder import build_mailto_link, mailto_length, is_mailto_safe
 from tracker import add_request
@@ -331,8 +331,7 @@ def render(brokers_df):
                 zip_buffer = io.BytesIO()
                 with zipfile.ZipFile(zip_buffer, "w") as zf:
                     for broker_name, letter_text in letters.items():
-                        filename = f"ccpa_demand_{broker_name.replace(' ', '_').lower()}.txt"
-                        zf.writestr(filename, letter_text)
+                        zf.writestr(letter_filename(broker_name), letter_text)
                 zip_buffer.seek(0)
 
                 col_a, col_b = st.columns(2)

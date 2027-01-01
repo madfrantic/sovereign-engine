@@ -115,7 +115,16 @@ def get_all_requests(db_path: str) -> list[dict]:
     results = []
     for row in rows:
         record = dict(row)
-        sent_date = datetime.strptime(record["date_sent"], "%Y-%m-%d").date()
+        try:
+            sent_date = datetime.strptime(str(record["date_sent"]).strip(), "%Y-%m-%d").date()
+        except (TypeError, ValueError, AttributeError):
+            # A hand-edited or corrupt date must not take down the tracker
+            # page. Match campaign_manager: treat a malformed clock as absent.
+            record["deadline"] = ""
+            record["days_remaining"] = None
+            record["is_overdue"] = False
+            results.append(record)
+            continue
         deadline = sent_date + timedelta(days=record["response_window_days"])
         days_remaining = (deadline - today).days
         record["deadline"] = deadline.strftime("%Y-%m-%d")

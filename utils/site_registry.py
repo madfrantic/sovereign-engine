@@ -76,7 +76,11 @@ def select_sites(registry: dict, include_nsfw: bool = True,
     always passes include_nsfw explicitly from ScanRequest.options, whose
     own default stays False, so a remote caller must still opt in.
     """
-    sites = [s for s in registry.get("sites", []) if s.get("source") in sources]
+    # Operator-supplied local registries often omit `source`. Treat a missing
+    # label as "local" so those rows stay in the default scan instead of
+    # disappearing from select_sites().
+    sites = [s for s in registry.get("sites", [])
+             if (s.get("source") or "local") in sources]
     if not include_nsfw:
         sites = [s for s in sites if s.get("cat") != NSFW_CATEGORY]
     if categories:

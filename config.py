@@ -2,13 +2,32 @@
 Configuration for Sovereign Engine.
 """
 
+import os
+from dotenv import dotenv_values
+
+_ROOT = os.path.dirname(os.path.abspath(__file__))
+
+
+def _rooted(path: str) -> str:
+    """Resolve install-relative paths against the repository root.
+
+    Streamlit, the API, and the CLI are documented to start from the repo
+    root, but a process whose cwd is elsewhere must still find brokers.csv,
+    templates, logs, and evidence next to this file rather than next to cwd.
+    Absolute paths (including test monkeypatches) are left unchanged.
+    """
+    if os.path.isabs(path):
+        return path
+    return os.path.join(_ROOT, path)
+
+
 # Application settings
 APP_TITLE = "Sovereign Engine"
 
 APP_HEADLINE = APP_TITLE
 APP_TAGLINE = "Track privacy requests. Keep the evidence on your device."
 APP_ICON = "🛡️"  # fallback emoji, kept for any spot the real logo doesn't fit
-APP_LOGO_PATH = "assets/sovereign_engine.png"
+APP_LOGO_PATH = _rooted("assets/sovereign_engine.png")
 
 
 # What st.logo draws at the top of the sidebar. The wordmark is a text
@@ -27,29 +46,23 @@ DESKTOP_CONSOLE_LABEL = "Broker agent console"
 # Theme settings — also mirrored in .streamlit/config.toml, which is what
 # actually themes the built-in Streamlit widgets. Read by data_export.py
 # and pdf_generator.py to keep exported PDFs on the same palette as the
-# app itself.
-# Palette source: demo_pitch.html's :root block, by way of
-# components/theme.py -- the app, the deck and the exported PDFs are all
-# the same document and had drifted onto three different blues.
-THEME_BASE = "dark"
-PRIMARY_COLOR = "#D4AF37"          # detective brass
-BACKGROUND_COLOR = "#0B1325"       # midnight cruiser navy
-SECONDARY_BACKGROUND_COLOR = "#152238"  # precinct slate
-TEXT_COLOR = "#E8E2D4"             # bone
+# app itself. Values match components/theme.py and the light ledger theme.
+THEME_BASE = "light"
+PRIMARY_COLOR = "#111214"
+BACKGROUND_COLOR = "#F7F6F2"
+SECONDARY_BACKGROUND_COLOR = "#FFFFFF"
+TEXT_COLOR = "#111214"
 SUCCESS_COLOR = "#22c55e"
 ERROR_COLOR = "#FF3B30"            # stamp red
 
 # File paths
-BROKERS_CSV_PATH = "data/brokers.csv"
-TEMPLATE_PATH = "utils/statutory_letters/ccpa_deletion_demand.j2"
-import os
-from dotenv import dotenv_values
+BROKERS_CSV_PATH = _rooted("data/brokers.csv")
+TEMPLATE_PATH = _rooted("utils/statutory_letters/ccpa_deletion_demand.j2")
 
 OPERATOR_CONTACT = os.getenv(
     "SOVEREIGN_ENGINE_OPERATOR_CONTACT",
-    dotenv_values(os.path.join(os.path.dirname(__file__), ".env")).get("SOVEREIGN_ENGINE_OPERATOR_CONTACT") or "",
+    dotenv_values(os.path.join(_ROOT, ".env")).get("SOVEREIGN_ENGINE_OPERATOR_CONTACT") or "",
 ).strip()
-_ROOT = os.path.dirname(os.path.abspath(__file__))
 TRACKER_DB_PATH = os.path.join(_ROOT, "data", "sovereign_engine_tracker.db")
 
 # Statutory response window CCPA gives a business/broker to act on a deletion
@@ -156,10 +169,10 @@ HIBP_NOTIFY_URL = "https://haveibeenpwned.com/NotifyMe"
 # it's CC BY-SA 4.0, so not vendoring it keeps ShareAlike'd content out of
 # git history, and the list genuinely churns as sites die and detection
 # strings get fixed upstream. Gitignored alongside the rest of data/.
-WMN_DATASET_PATH = "data/sites-unified.json"
+WMN_DATASET_PATH = _rooted("data/sites-unified.json")
 
 # Operator-supplied local tool catalog.
-OSINT_CATALOG_PATH = "data/osint_catalog.json"
+OSINT_CATALOG_PATH = _rooted("data/osint_catalog.json")
 
 # Discovered accounts live in the same local SQLite file as everything else.
 FOOTPRINT_DB_PATH = os.path.join(_ROOT, "data", "sovereign_engine_tracker.db")
@@ -179,7 +192,7 @@ FOOTPRINT_TIMEOUT_SECONDS = 15
 # JSON/CSV/PDF exports and never written to by anything but the user's own
 # actions). The log can still end up holding identifying details caught in
 # an exception message, so it's gitignored the same way data/sovereign_engine_tracker.db is.
-LOG_PATH = "logs/sovereign_engine.log"
+LOG_PATH = _rooted("logs/sovereign_engine.log")
 
 # Feature-usage counters (utils/usage_metrics.py). Deliberately NOT the
 # per-session tracker database: a count is only meaningful in aggregate, and
@@ -214,7 +227,7 @@ BROKER_STALE_DAYS = 180
 # these files are gitignored for the same reason logs/ and data/sovereign_engine_tracker.db
 # are. Each capture's SHA256 is recorded in the ledger's `evidence` table at
 # capture time -- that digest, not the PNG, is what makes the file evidence.
-EVIDENCE_DIR = "data/evidence"
+EVIDENCE_DIR = _rooted("data/evidence")
 
 # Broker-agent ledger (utils/broker_ledger.py): profiles, brokers, scans,
 # removals, evidence, activity log. Shares data/sovereign_engine_tracker.db with the Phase 1

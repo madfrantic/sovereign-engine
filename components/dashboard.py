@@ -356,15 +356,19 @@ def _render_campaign_panel():
         if not active_requests:
             st.caption("Nothing active yet -- generate a letter below to start your first request.")
         else:
-            for r in sorted(active_requests, key=lambda r: r["deadline"]):
+            for r in sorted(active_requests, key=lambda r: r["deadline"] or "9999-99-99"):
                 window = max(r["response_window_days"], 1)
-                elapsed = window - r["days_remaining"]
+                remaining = r["days_remaining"]
+                if remaining is None:
+                    st.caption(f"{r['broker_name']} — sent date is unreadable, so no deadline is shown.")
+                    continue
+                elapsed = window - remaining
                 progress = min(max(elapsed / window, 0.0), 1.0)
                 label = f"{r['broker_name']} — due {r['deadline']}"
                 if r["is_overdue"]:
-                    label += f" (overdue by {abs(r['days_remaining'])}d)"
+                    label += f" (overdue by {abs(remaining)}d)"
                 else:
-                    label += f" ({r['days_remaining']}d left)"
+                    label += f" ({remaining}d left)"
                 st.progress(progress, text=label)
 
         action_cols = st.columns(2)

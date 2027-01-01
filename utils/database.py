@@ -51,9 +51,34 @@ PII_COLUMNS = {
 }
 
 
+def _env_path() -> Path:
+    """Install .env, independent of the process working directory."""
+    override = (os.getenv("SOVEREIGN_ENGINE_ENV_FILE") or "").strip()
+    if override:
+        return Path(override)
+    return Path(__file__).resolve().parents[1] / ".env"
+
+
+def _restrict_secret_file(path: Path) -> None:
+    try:
+        path.chmod(0o600)
+    except OSError:
+        pass
+
+
+def _write_encryption_key(key: bytes) -> None:
+    env_path = _env_path()
+    env_path.parent.mkdir(parents=True, exist_ok=True)
+    existing = env_path.read_text(encoding="utf-8") if env_path.exists() else ""
+    lines = [line for line in existing.splitlines() if not line.startswith("ENCRYPTION_KEY=")]
+    lines.append(f"ENCRYPTION_KEY={key.decode()}")
+    env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    _restrict_secret_file(env_path)
+
+
 def _load_or_generate_key() -> bytes:
     """Load the Fernet encryption key from .env, or generate and save it."""
-    load_dotenv()
+    load_dotenv(_env_path())
     key = os.getenv("ENCRYPTION_KEY")
     if key:
         key_bytes = key.encode() if isinstance(key, str) else key
@@ -68,10 +93,7 @@ def _load_or_generate_key() -> bytes:
 
     _log.warning("No ENCRYPTION_KEY found in .env. Generating a new one. CRITICAL: Preserve .env to decrypt your local SQLite database!")
     key = Fernet.generate_key()
-    env_path = Path(".env")
-    env_path.touch(mode=0o600, exist_ok=True)
-    with open(env_path, "a") as f:
-        f.write(f"\nENCRYPTION_KEY={key.decode()}\n")
+    _write_encryption_key(key)
     return key
 
 
@@ -98,8 +120,9 @@ def _load_or_generate_key() -> bytes:
 #
 # There is already real data in data/sovereign_engine_tracker.db encrypted under the .env
 # ENCRYPTION_KEY. Switching the cipher outright would render every one of
-# those rows unreadable -- silently, because _decrypt() returns the input
-# unchanged when it cannot decrypt. So:
+# those rows unreadable. _decrypt() still returns legacy plaintext unchanged
+# when it cannot decrypt, but a Fernet token that fails to decrypt is
+# withheld rather than shown as a name. So:
 #
 #   * reads try the vault cipher first, then fall back to the legacy .env
 #     key, so pre-vault rows keep opening;
@@ -118,7 +141,7 @@ SALT_LENGTH = 16
 
 
 def _salt_path(db_path: str | None = None) -> Path:
-    base = Path(db_path).parent if db_path else Path("data")
+    base = Path(db_path).parent if db_path else Path(__file__).resolve().parents[1] / "data"
     return base / SALT_FILENAME
 
 
@@ -129,6 +152,11 @@ def load_or_create_salt(db_path: str | None = None) -> bytes:
         salt = path.read_bytes()
         if len(salt) == SALT_LENGTH:
             return salt
+        if _verifier_path(db_path).exists():
+            raise ValueError(
+                "Vault salt is malformed and a password verifier already exists. "
+                "Refusing to regenerate the salt, which would lock the vault."
+            )
         _log.warning("Vault salt at %s is malformed; regenerating.", path)
     path.parent.mkdir(parents=True, exist_ok=True)
     salt = os.urandom(SALT_LENGTH)
@@ -189,7 +217,7 @@ _VERIFIER_FILENAME = "vault.verifier"
 
 
 def _verifier_path(db_path: str | None = None) -> Path:
-    base = Path(db_path).parent if db_path else Path("data")
+    base = Path(db_path).parent if db_path else Path(__file__).resolve().parents[1] / "data"
     return base / _VERIFIER_FILENAME
 
 
@@ -282,6 +310,12 @@ def _decrypt(value) -> str | None:
     try:
         return _cipher().decrypt(s.encode()).decode()
     except Exception:
+        # Fernet tokens always start with this prefix. Returning the token
+        # as if it were a name would put ciphertext into letters and the UI
+        # after a failed decrypt (wrong key, truncated row). Plaintext left
+        # from before encryption still round-trips unchanged.
+        if s.startswith("gAAAAA"):
+            return ""
         return s
 
 
@@ -495,12 +529,12 @@ def _migrate_encrypt_plaintext(db_path: str) -> None:
             needs_update = False
             for col in PII_COLUMNS:
                 val = profile.get(col)
-                if val and not val.startswith("gAAAAAA"):
-                    try:
-                        _decrypt(val)
-                    except Exception:
-                        needs_update = True
-                        profile[col] = _encrypt(val)
+                # Fernet tokens begin with gAAAAA. The previous check looked
+                # for gAAAAAA and then waited for _decrypt() to raise, but
+                # _decrypt() never raises, so plaintext rows were never rewritten.
+                if val and not str(val).startswith("gAAAAA"):
+                    needs_update = True
+                    profile[col] = _encrypt(val)
 
             if needs_update:
                 updates = ", ".join(f"{col} = ?" for col in PII_COLUMNS)
@@ -510,6 +544,57 @@ def _migrate_encrypt_plaintext(db_path: str) -> None:
                     values,
                 )
         conn.commit()
+
+
+def rotate_legacy_key(new_key: bytes, db_path: str) -> None:
+    """Rewrite .env and re-encrypt rows that still use the legacy Fernet key.
+
+    Vault-encrypted rows are left alone: they are not readable with the
+    .env key, and rewriting them without the master password would destroy
+    them. Plaintext rows are encrypted under the new key.
+    """
+    global _CIPHER
+    old_key = None
+    load_dotenv(_env_path())
+    raw_old = os.getenv("ENCRYPTION_KEY")
+    if raw_old:
+        old_key = raw_old.encode() if isinstance(raw_old, str) else raw_old
+
+    if Path(db_path).is_file() and old_key:
+        old_fernet = Fernet(old_key)
+        new_fernet = Fernet(new_key)
+        with sqlite3.connect(db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            tables = {row[0] for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+            if "target_profile" in tables:
+                rows = conn.execute("SELECT * FROM target_profile").fetchall()
+                for row in rows:
+                    profile = dict(row)
+                    updates = {}
+                    for col in PII_COLUMNS:
+                        val = profile.get(col)
+                        if not val:
+                            continue
+                        text = str(val)
+                        try:
+                            plain = old_fernet.decrypt(text.encode()).decode()
+                        except Exception:
+                            if text.startswith("gAAAAA"):
+                                continue
+                            plain = text
+                        updates[col] = new_fernet.encrypt(plain.encode()).decode()
+                    if updates:
+                        assignments = ", ".join(f"{col} = ?" for col in updates)
+                        conn.execute(
+                            f"UPDATE target_profile SET {assignments} WHERE id = ?",
+                            [*updates.values(), profile["id"]],
+                        )
+                conn.commit()
+
+    _write_encryption_key(new_key)
+    os.environ["ENCRYPTION_KEY"] = new_key.decode()
+    _CIPHER = None
 
 
 def parse_historical_zips(raw: str | None) -> list[str]:
@@ -531,6 +616,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Database Key Management")
     parser.add_argument("--export-key", action="store_true", help="Export the current Fernet key")
     parser.add_argument("--rotate-key", metavar="NEW_KEY", type=str, help="Rotate to a new Fernet key")
+    parser.add_argument("--db", default="", help="SQLite path whose legacy PII rows should be re-encrypted")
     args = parser.parse_args()
 
     if args.export_key:
@@ -544,17 +630,7 @@ if __name__ == "__main__":
         except Exception as e:
             print(f"Error: Invalid new key format. Must be a 32-byte urlsafe base64 string. {e}", file=sys.stderr)
             sys.exit(1)
-        
-        env_path = Path(".env")
-        if env_path.exists():
-            content = env_path.read_text()
-            lines = []
-            for line in content.splitlines():
-                if not line.startswith("ENCRYPTION_KEY="):
-                    lines.append(line)
-            lines.append(f"ENCRYPTION_KEY={new_key.decode()}")
-            env_path.write_text("\n".join(lines) + "\n")
-        else:
-            env_path.touch(mode=0o600, exist_ok=True)
-            env_path.write_text(f"ENCRYPTION_KEY={new_key.decode()}\n")
+
+        db_path = args.db or str(Path(__file__).resolve().parents[1] / "data" / "sovereign_engine_tracker.db")
+        rotate_legacy_key(new_key, db_path)
         print("Key successfully rotated in .env.")

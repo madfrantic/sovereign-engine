@@ -71,8 +71,9 @@ MODE_MANUAL = "manual"    # hand the URL to a human; never requested here
 DEFAULT_TIMEOUT = 20
 DEFAULT_CONCURRENCY = 4  # brokers are few and slow; hammering them is pointless
 
-BROKERS_CSV = "data/brokers.csv"
-BROKER_PROBES_JSON = "data/broker_probes.json"
+_ROOT = Path(__file__).resolve().parents[1]
+BROKERS_CSV = str(_ROOT / "data" / "brokers.csv")
+BROKER_PROBES_JSON = str(_ROOT / "data" / "broker_probes.json")
 
 
 def _bool(value) -> bool:
